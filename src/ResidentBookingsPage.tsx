@@ -11,6 +11,12 @@ function dateLabel(value: string) {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+function localDateInputValue() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
 export default function ResidentBookingsPage({ canBook = false }: { canBook?: boolean }) {
   const [result, setResult] = useState<PageResponse<ResidentFacilityBooking> | null>(null);
   const [facilities, setFacilities] = useState<BookableFacility[]>([]);
@@ -79,7 +85,7 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
     {canBook ? <Card><CardContent className="space-y-4 p-5"><h2 className="font-semibold">Request a facility booking</h2>
       <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onSubmit={(event) => void createBooking(event)}>
         <label className="space-y-1 text-sm">Facility<select required className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3" value={resourceId} onChange={(event) => { setResourceId(event.target.value); setAcceptedTerms(false); }}><option value="">Select an available facility</option>{availableFacilities.map((facility) => <option key={facility.id} value={facility.id} disabled={facility.paymentRequired !== false}>{facility.name}{facility.paymentRequired !== false ? ' · payment workflow unavailable' : ''}</option>)}</select></label>
-        <label className="space-y-1 text-sm">Date<Input type="date" required min={new Date().toISOString().slice(0, 10)} value={bookingDate} onChange={(event) => setBookingDate(event.target.value)} /></label>
+        <label className="space-y-1 text-sm">Date<Input type="date" required min={localDateInputValue()} value={bookingDate} onChange={(event) => setBookingDate(event.target.value)} /></label>
         <label className="space-y-1 text-sm">Guests<Input type="number" min="1" max={selectedFacility?.capacity ?? undefined} required value={numberOfGuests} onChange={(event) => setNumberOfGuests(event.target.value)} />{selectedFacility?.capacity ? <span className="block text-xs text-slate-500">Capacity: {selectedFacility.capacity}</span> : null}</label>
         <label className="space-y-1 text-sm">Start time<Input type="time" required value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
         <label className="space-y-1 text-sm">End time<Input type="time" required value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
