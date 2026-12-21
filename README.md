@@ -5,7 +5,7 @@ Resident web portal foundation built with React, TypeScript, and Vite.
 ## Implemented marketplace slice
 
 - Shared cookie-based Mana sign-in, session restoration, community selection, and resident access checks.
-- Listing browse, search, category filters, listing details, wishlist, cart, coupon validation, and checkout.
+- Listing browse, search, category and price filters, sorting, listing details, wishlist, cart, coupon validation, and checkout. Search, category, price range, and sort are preserved in the URL.
 - Paginated buyer order history at `/marketplace/orders`.
 - Legacy `/marketplace?tab=cart` and `/marketplace?tab=orders` links redirect to their extracted routes.
 - Home dashboard with upcoming events and facilities from the active community.
