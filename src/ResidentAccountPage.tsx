@@ -52,10 +52,10 @@ export default function ResidentAccountPage({ user }: { user: StoredUser }) {
     try {
       const saved = await api.put<ProfileSnapshot>('/profile', {
         fullName: profile.fullName.trim(),
-        gender: profile.gender.trim() || undefined,
-        flatNo: profile.flatNo.trim() || undefined,
-        block: profile.block.trim() || undefined,
-        bio: profile.bio.trim() || undefined,
+        gender: profile.gender.trim(),
+        flatNo: profile.flatNo.trim(),
+        block: profile.block.trim(),
+        bio: profile.bio.trim(),
       });
       setProfile({
         fullName: saved.fullName || profile.fullName,
