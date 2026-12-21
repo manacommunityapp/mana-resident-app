@@ -10,7 +10,7 @@ Resident web portal foundation built with React, TypeScript, and Vite.
 - Legacy `/marketplace?tab=cart` and `/marketplace?tab=orders` links redirect to their extracted routes.
 - Home dashboard with upcoming events and facilities from the active community.
 - Community event directory at `/events` with free event registration and registration history; paid sign-up remains in the event payment workflow. Facility directory at `/facilities`.
-- Paginated booking history and resident-owned cancellation at `/bookings`; the backend applies cancellation fee and refund rules.
+- Paginated booking history, resident-owned cancellation, and free-facility booking requests at `/bookings`; paid resources stay disabled until payment is integrated, and the backend applies availability, approval, fee, and refund rules.
 - `/helpdesk` ticket creation and paginated resident-owned request tracking.
 - `/activities` personal event-registration history, loaded for the authenticated account.
 
