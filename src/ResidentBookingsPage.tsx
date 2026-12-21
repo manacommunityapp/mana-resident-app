@@ -29,6 +29,9 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
   const [notice, setNotice] = useState('');
   const availableFacilities = useMemo(() => facilities.filter((facility) => facility.status?.toUpperCase() === 'ACTIVE'), [facilities]);
   const selectedFacility = availableFacilities.find((facility) => String(facility.id) === resourceId);
+  const timeRangeValid = startTime < endTime;
+  const guestCount = Number(numberOfGuests);
+  const guestCountValid = Number.isInteger(guestCount) && guestCount > 0 && (selectedFacility?.capacity == null || guestCount <= selectedFacility.capacity);
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
     try {
@@ -44,6 +47,8 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
   async function createBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setCreating(true); setError(''); setNotice('');
     try {
+      if (!timeRangeValid) throw new Error('End time must be later than start time.');
+      if (!guestCountValid) throw new Error(selectedFacility?.capacity == null ? 'Enter a valid guest count.' : `This facility allows up to ${selectedFacility.capacity} guests.`);
       await api.post<ResidentFacilityBooking>('/resource-booking/bookings', {
         resourceId: Number(resourceId), bookingDate, startTime, endTime,
         purpose: purpose.trim() || undefined,
@@ -75,13 +80,13 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
       <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onSubmit={(event) => void createBooking(event)}>
         <label className="space-y-1 text-sm">Facility<select required className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3" value={resourceId} onChange={(event) => { setResourceId(event.target.value); setAcceptedTerms(false); }}><option value="">Select an available facility</option>{availableFacilities.map((facility) => <option key={facility.id} value={facility.id} disabled={facility.paymentRequired !== false}>{facility.name}{facility.paymentRequired !== false ? ' · payment workflow unavailable' : ''}</option>)}</select></label>
         <label className="space-y-1 text-sm">Date<Input type="date" required min={new Date().toISOString().slice(0, 10)} value={bookingDate} onChange={(event) => setBookingDate(event.target.value)} /></label>
-        <label className="space-y-1 text-sm">Guests<Input type="number" min="1" required value={numberOfGuests} onChange={(event) => setNumberOfGuests(event.target.value)} /></label>
+        <label className="space-y-1 text-sm">Guests<Input type="number" min="1" max={selectedFacility?.capacity ?? undefined} required value={numberOfGuests} onChange={(event) => setNumberOfGuests(event.target.value)} />{selectedFacility?.capacity ? <span className="block text-xs text-slate-500">Capacity: {selectedFacility.capacity}</span> : null}</label>
         <label className="space-y-1 text-sm">Start time<Input type="time" required value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
         <label className="space-y-1 text-sm">End time<Input type="time" required value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
         <label className="space-y-1 text-sm">Purpose (optional)<Input maxLength={500} value={purpose} onChange={(event) => setPurpose(event.target.value)} /></label>
         {selectedFacility?.termsAndConditions ? <p className="text-sm text-slate-600 sm:col-span-2 xl:col-span-3">{selectedFacility.termsAndConditions}</p> : null}
         <label className="flex items-start gap-2 text-sm sm:col-span-2 xl:col-span-3"><input type="checkbox" required checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} /><span>I accept the facility terms and understand availability and any applicable rules are confirmed by the backend.</span></label>
-        <div><Button type="submit" disabled={creating || !resourceId || selectedFacility?.paymentRequired !== false}>{creating ? 'Submitting…' : 'Request booking'}</Button></div>
+        <div><Button type="submit" disabled={creating || !resourceId || selectedFacility?.paymentRequired !== false || !timeRangeValid || !guestCountValid}>{creating ? 'Submitting…' : 'Request booking'}</Button></div>
       </form>
       <p className="text-xs text-slate-500">Paid facilities remain unavailable here until the payment workflow is integrated. Slot conflicts, approvals, and applicable policies are checked by the backend.</p>
     </CardContent></Card> : <Card><CardContent className="p-4 text-sm text-slate-600">Your account does not have the permission required to request facility bookings.</CardContent></Card>}
