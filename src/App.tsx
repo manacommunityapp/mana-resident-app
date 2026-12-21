@@ -16,6 +16,7 @@ import ResidentCommunityPage from './ResidentCommunityPage';
 import ResidentBookingsPage from './ResidentBookingsPage';
 import ResidentHelpdeskPage from './ResidentHelpdeskPage';
 import ResidentActivitiesPage from './ResidentActivitiesPage';
+import ResidentAccountPage from './ResidentAccountPage';
 import './index.css';
 
 const auth = createAuthApi(api);
@@ -76,6 +77,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
               ? 'helpdesk'
               : location.pathname === '/activities'
                 ? 'activities'
+              : location.pathname === '/my-mana'
+                ? 'my-mana'
             : 'overview';
   const navGroups = [
     { id: 'workspace', title: 'Workspace', items: [{ id: 'overview', label: 'Overview', href: '/' }] },
@@ -93,7 +96,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
     { id: 'coming-soon', title: 'More resident features', items: [
       { id: 'bookings', label: 'My bookings', href: '/bookings' },
-      { id: 'my-mana', label: 'My Mana', disabled: true },
+      { id: 'my-mana', label: 'My Mana', href: '/my-mana' },
     ] },
   ];
 
@@ -113,6 +116,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/bookings" element={<ResidentBookingsPage canBook={user.permissions?.some((permission) => ['Book Amenity', 'View Resource Booking', 'View Amenities'].includes(permission)) ?? false} />} />
         <Route path="/helpdesk" element={<ResidentHelpdeskPage />} />
         <Route path="/activities" element={<ResidentActivitiesPage />} />
+        <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
           <Route path="wishlist" element={<WishlistPage />} />
