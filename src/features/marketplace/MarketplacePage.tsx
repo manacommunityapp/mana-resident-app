@@ -18,7 +18,10 @@ export default function MarketplacePage() {
   const cart = useCart();
   const search = params.get('q') || '';
   const [searchInput, setSearchInput] = useState(search);
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(params.get('category') || '');
+  const [minPrice, setMinPrice] = useState(params.get('minPrice') || '');
+  const [maxPrice, setMaxPrice] = useState(params.get('maxPrice') || '');
+  const [sort, setSort] = useState(params.get('sort') || 'newest');
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(emptyPage);
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
@@ -26,7 +29,14 @@ export default function MarketplacePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => { setSearchInput(search); }, [search]);
+  useEffect(() => {
+    setSearchInput(search);
+    setCategory(params.get('category') || '');
+    setMinPrice(params.get('minPrice') || '');
+    setMaxPrice(params.get('maxPrice') || '');
+    setSort(params.get('sort') || 'newest');
+    setPage(0);
+  }, [params, search]);
 
   useEffect(() => {
     let active = true;
@@ -37,7 +47,21 @@ export default function MarketplacePage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([marketplace.getListings({ search, category: category || undefined, page, size: 12 }), marketplace.getWishlist()])
+    const categoryFilter = params.get('category') || '';
+    const minValue = params.get('minPrice') || '';
+    const maxValue = params.get('maxPrice') || '';
+    const sortValue = params.get('sort') || 'newest';
+    const min = Number(minValue);
+    const max = Number(maxValue);
+    Promise.all([marketplace.getListings({
+      search,
+      category: categoryFilter || undefined,
+      minPrice: minValue && Number.isFinite(min) ? min : undefined,
+      maxPrice: maxValue && Number.isFinite(max) ? max : undefined,
+      sort: sortValue as 'newest' | 'price_asc' | 'price_desc',
+      page,
+      size: 12,
+    }), marketplace.getWishlist()])
       .then(([listings, wishlist]) => {
         if (!active) return;
         setResult(listings);
@@ -47,7 +71,7 @@ export default function MarketplacePage() {
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load marketplace listings.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [search, category, page]);
+  }, [search, params, page]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,6 +79,14 @@ export default function MarketplacePage() {
     const next = new URLSearchParams(params);
     if (searchInput.trim()) next.set('q', searchInput.trim());
     else next.delete('q');
+    if (category) next.set('category', category);
+    else next.delete('category');
+    if (minPrice.trim()) next.set('minPrice', minPrice.trim());
+    else next.delete('minPrice');
+    if (maxPrice.trim()) next.set('maxPrice', maxPrice.trim());
+    else next.delete('maxPrice');
+    if (sort !== 'newest') next.set('sort', sort);
+    else next.delete('sort');
     setParams(next);
   }
 
@@ -89,15 +121,22 @@ export default function MarketplacePage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Marketplace" description="Discover listings available in your selected community." />
-      <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto]" onSubmit={submitSearch}>
+      <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6" onSubmit={submitSearch}>
         <FormField label="Search listings"><Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search by name or description" /></FormField>
         <FormField label="Category">
-          <Select value={category} onChange={(event) => { setCategory(event.target.value); setPage(0); }}>
+          <Select value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="">All categories</option>
             {categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
           </Select>
         </FormField>
-        <div className="flex items-end"><Button type="submit">Search</Button></div>
+        <FormField label="Minimum price"><Input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="₹0" /></FormField>
+        <FormField label="Maximum price"><Input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="No limit" /></FormField>
+        <FormField label="Sort by"><Select value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="newest">Newest</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+        </Select></FormField>
+        <div className="flex items-end"><Button type="submit">Apply filters</Button></div>
       </form>
       {cart.message ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{cart.message}</p> : null}
       {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
