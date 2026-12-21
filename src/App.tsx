@@ -94,7 +94,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'marketplace-cart', label: 'Shopping cart', href: '/marketplace/cart' },
       { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders' },
     ] },
-    { id: 'coming-soon', title: 'More resident features', items: [
+    { id: 'account', title: 'Account and bookings', items: [
       { id: 'bookings', label: 'My bookings', href: '/bookings' },
       { id: 'my-mana', label: 'My Mana', href: '/my-mana' },
     ] },
