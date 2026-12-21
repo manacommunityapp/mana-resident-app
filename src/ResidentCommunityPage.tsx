@@ -35,7 +35,7 @@ export default function ResidentCommunityPage({ kind }: { kind: DirectoryKind })
   async function register(event: CommunityEventSummary) {
     setBusyId(event.id); setError(''); setNotice('');
     try {
-      await api.post<unknown>(`/events/${event.id}/register`, {});
+      await eventsApi.registerForEvent(event.id);
       setRegisteredIds((current) => new Set(current).add(event.id));
       setNotice(`You are registered for ${event.title}.`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not register for this event.'); }
