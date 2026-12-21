@@ -1,16 +1,27 @@
-import { useEffect, useState } from 'react';
-import { Badge, Button, Card, CardContent, EmptyState, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Badge, Button, Card, CardContent, EmptyState, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import type { CommunityRoleContext, StoredUser } from '@manacommunityapp/api-sdk';
 import { createAuthApi } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 
 const auth = createAuthApi(api);
+type ProfileSnapshot = Pick<StoredUser, 'fullName' | 'email' | 'phone' | 'gender' | 'flatNo' | 'block' | 'bio'>;
 
 export default function ResidentAccountPage({ user }: { user: StoredUser }) {
   const [communities, setCommunities] = useState<CommunityRoleContext[]>([]);
   const [loading, setLoading] = useState(true);
   const [switchingId, setSwitchingId] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileNotice, setProfileNotice] = useState('');
+  const [profile, setProfile] = useState({
+    fullName: user.fullName || user.name || '',
+    gender: user.gender || '',
+    flatNo: user.flatNo || user.flatNumber || '',
+    block: user.block || '',
+    bio: user.bio || '',
+  });
 
   useEffect(() => {
     let active = true;
@@ -33,23 +44,58 @@ export default function ResidentAccountPage({ user }: { user: StoredUser }) {
     }
   }
 
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfileSaving(true);
+    setProfileError('');
+    setProfileNotice('');
+    try {
+      const saved = await api.put<ProfileSnapshot>('/profile', {
+        fullName: profile.fullName.trim(),
+        gender: profile.gender.trim() || undefined,
+        flatNo: profile.flatNo.trim() || undefined,
+        block: profile.block.trim() || undefined,
+        bio: profile.bio.trim() || undefined,
+      });
+      setProfile({
+        fullName: saved.fullName || profile.fullName,
+        gender: saved.gender || '',
+        flatNo: saved.flatNo || '',
+        block: saved.block || '',
+        bio: saved.bio || '',
+      });
+      setProfileNotice('Your profile was saved.');
+    } catch (cause) {
+      setProfileError(cause instanceof Error ? cause.message : 'Could not save your profile.');
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
   const roles = user.roles?.length ? user.roles : user.role ? user.role.split(',').map((role) => role.trim()).filter(Boolean) : [];
-  const residence = [user.flatNo || user.flatNumber, user.block, user.tower].filter(Boolean).join(' · ');
 
   return <div className="space-y-5">
     <PageHeader title="My Mana" description="Your Mana account and the community workspaces linked to it." />
     {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
     <Card><CardContent className="space-y-4 p-5">
       <h2 className="font-semibold">Account details</h2>
-      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div><dt className="text-xs text-slate-500">Name</dt><dd className="mt-1 text-sm font-medium">{user.fullName || user.name || '—'}</dd></div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div><dt className="text-xs text-slate-500">Email</dt><dd className="mt-1 text-sm">{user.email || '—'}</dd></div>
         <div><dt className="text-xs text-slate-500">Phone</dt><dd className="mt-1 text-sm">{user.phone || '—'}</dd></div>
-        <div><dt className="text-xs text-slate-500">Residence</dt><dd className="mt-1 text-sm">{residence || '—'}</dd></div>
         <div><dt className="text-xs text-slate-500">Account status</dt><dd className="mt-1 text-sm">{user.status || 'Active session'}</dd></div>
         <div><dt className="text-xs text-slate-500">Roles</dt><dd className="mt-1 flex flex-wrap gap-1">{roles.length ? roles.map((role) => <Badge key={role} variant="default">{role}</Badge>) : <span className="text-sm">—</span>}</dd></div>
-      </dl>
-      <p className="text-xs text-slate-500">Account profile changes are managed by your community until profile editing is available in this portal.</p>
+      </div>
+      <form className="grid gap-3 border-t pt-4 sm:grid-cols-2" onSubmit={(event) => void saveProfile(event)}>
+        <h3 className="font-medium sm:col-span-2">Edit profile</h3>
+        <label className="space-y-1 text-sm">Name<Input required maxLength={150} value={profile.fullName} onChange={(event) => setProfile((current) => ({ ...current, fullName: event.target.value }))} /></label>
+        <label className="space-y-1 text-sm">Gender<Input maxLength={40} value={profile.gender} onChange={(event) => setProfile((current) => ({ ...current, gender: event.target.value }))} /></label>
+        <label className="space-y-1 text-sm">Flat or unit<Input maxLength={80} value={profile.flatNo} onChange={(event) => setProfile((current) => ({ ...current, flatNo: event.target.value }))} /></label>
+        <label className="space-y-1 text-sm">Block<Input maxLength={80} value={profile.block} onChange={(event) => setProfile((current) => ({ ...current, block: event.target.value }))} /></label>
+        <label className="space-y-1 text-sm sm:col-span-2">Bio<textarea maxLength={1000} rows={3} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" value={profile.bio} onChange={(event) => setProfile((current) => ({ ...current, bio: event.target.value }))} /></label>
+        {profileError ? <p role="alert" className="text-sm text-red-700 sm:col-span-2">{profileError}</p> : null}
+        {profileNotice ? <p role="status" className="text-sm text-emerald-700 sm:col-span-2">{profileNotice}</p> : null}
+        <div className="sm:col-span-2"><Button type="submit" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'}</Button></div>
+      </form>
     </CardContent></Card>
     <Card><CardContent className="space-y-4 p-5">
       <div><h2 className="font-semibold">Community workspaces</h2><p className="mt-1 text-sm text-slate-500">Switch only among communities linked to your Mana account.</p></div>

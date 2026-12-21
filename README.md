@@ -13,7 +13,7 @@ Resident web portal foundation built with React, TypeScript, and Vite.
 - Paginated booking history, resident-owned cancellation, and free-facility booking requests at `/bookings`; paid resources stay disabled until payment is integrated, and the backend applies availability, approval, fee, and refund rules.
 - `/helpdesk` ticket creation and paginated resident-owned request tracking.
 - `/activities` personal event-registration history, loaded for the authenticated account.
-- `/my-mana` read-only account details and community workspace switching, limited to memberships returned for the signed-in account.
+- `/my-mana` self-profile updates for name, gender, residence and bio, plus community workspace switching limited to memberships returned for the signed-in account.
 
 Order history uses `GET /api/marketplace/orders/purchases`, which is scoped by the authenticated buyer and selected community. The home dashboard and community directories use resident-authorized upcoming-event and facility list endpoints that derive the community from the signed-in user. Helpdesk requests use the authenticated user's ticket endpoints; the backend checks the `Create Ticket` authority on submission. `/activities` uses the authenticated user's own registrations endpoint. Free event registration and free facility booking requests are implemented; paid event and facility payment flows, booking rescheduling, payment retry, and seller-side order management remain future work.
 
