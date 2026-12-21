@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { createMarketplaceApi, type MarketplaceOrder } from '@manacommunityapp/api-sdk';
+import { Badge, Button, Card, CardContent, EmptyState, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { api } from '../../lib/api';
+
+const marketplace = createMarketplaceApi(api);
+const money = (amount: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(amount);
+const dateLabel = (value: string) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString(); };
+const variantFor = (value: string) => ['COMPLETED', 'DELIVERED', 'PAID'].includes(value.toUpperCase()) ? 'success' as const : ['CANCELLED', 'FAILED', 'REFUNDED'].includes(value.toUpperCase()) ? 'danger' as const : 'warning' as const;
+
+export default function OrdersPage() {
+  const [orders, setOrders] = useState<MarketplaceOrder[]>([]);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    marketplace.getMyPurchases(pageIndex, 10)
+      .then((result) => { if (active) { setOrders(result.content); setTotalPages(result.totalPages); setTotalElements(result.totalElements); setError(''); } })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load your marketplace orders.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [pageIndex]);
+
+  return <div className="space-y-5">
+    <PageHeader title="My orders" description="Track purchases placed in your current community marketplace." />
+    {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
+    <Card><CardContent className="p-0">
+      {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading your orders" /></div> : orders.length === 0 ? <EmptyState title="No orders yet" description="Orders you place from the marketplace will appear here." /> : <div className="divide-y divide-slate-200">{orders.map((order) => <article className="space-y-3 p-4 sm:p-5" key={order.id}>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">Order {order.orderNumber}</p><p className="text-sm text-slate-500">Placed {dateLabel(order.createdAt)} · Seller: {order.seller.fullName}</p></div><div className="flex gap-2"><Badge variant={variantFor(order.status)}>{order.status.replaceAll('_', ' ')}</Badge>{order.paymentStatus ? <Badge variant={variantFor(order.paymentStatus)}>{order.paymentStatus}</Badge> : null}</div></div>
+        <ul className="space-y-1 text-sm text-slate-700">{order.items.map((item) => <li key={item.id}>{item.quantity} × {item.listingTitle} <span className="text-slate-500">({money(item.unitPrice)} each)</span></li>)}</ul>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm"><span className="text-slate-500">{order.deliveryMethod ? order.deliveryMethod.replaceAll('_', ' ') : 'Delivery details'}{order.updatedAt ? ` · Updated ${dateLabel(order.updatedAt)}` : ''}</span><strong>Total {money(order.totalAmount)}</strong></div>
+      </article>)}</div>}
+      {!loading && totalPages > 1 ? <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 text-sm"><span>{totalElements.toLocaleString()} orders · page {pageIndex + 1} of {totalPages}</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={pageIndex === 0} onClick={() => setPageIndex((value) => Math.max(0, value - 1))}>Previous</Button><Button variant="outline" size="sm" disabled={pageIndex + 1 >= totalPages} onClick={() => setPageIndex((value) => value + 1)}>Next</Button></div></div> : null}
+    </CardContent></Card>
+  </div>;
+}

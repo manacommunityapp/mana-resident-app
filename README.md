@@ -1,13 +1,22 @@
-# Mana Resident
+# Mana Resident App
 
-Independent React + TypeScript portal for the Mana ecosystem.
+Resident web portal foundation built with React, TypeScript, and Vite.
+
+## Implemented marketplace slice
+
+- Shared cookie-based Mana sign-in, session restoration, community selection, and resident access checks.
+- Listing browse, search, category and price filters, sorting, listing details, wishlist, cart, coupon validation, and checkout. Search, category, price range, and sort are preserved in the URL.
+- Paginated buyer order history at `/marketplace/orders`.
+- Legacy `/marketplace?tab=cart` and `/marketplace?tab=orders` links redirect to their extracted routes.
+- Home dashboard with upcoming events and facilities from the active community.
+- Community event directory at `/events` with free event registration and registration history; paid sign-up remains in the event payment workflow. Facility directory at `/facilities`.
+- Paginated booking history, resident-owned cancellation, and free-facility booking requests at `/bookings`; paid resources stay disabled until payment is integrated, and the backend applies availability, approval, fee, and refund rules.
+- `/helpdesk` ticket creation and paginated resident-owned request tracking.
+- `/activities` personal event-registration history, loaded for the authenticated account.
+- `/my-mana` self-profile updates for name, gender, residence and bio, plus community workspace switching limited to memberships returned for the signed-in account.
+
+Order history uses `GET /api/marketplace/orders/purchases`, which is scoped by the authenticated buyer and selected community. The home dashboard and community directories use resident-authorized upcoming-event and facility list endpoints that derive the community from the signed-in user. Helpdesk requests use the authenticated user's ticket endpoints; the backend checks the `Create Ticket` authority on submission. `/activities` uses the authenticated user's own registrations endpoint. Free event registration and free facility booking requests are implemented; paid event and facility payment flows, booking rescheduling, payment retry, and seller-side order management remain future work.
 
 ## Local development
 
-From the frontend workspace root after installing pnpm dependencies:
-
-```sh
-pnpm --filter '@mana/resident-app' dev
-```
-
-This repository starts as a clean shell. Complete page-level route, component, API, auth, permission, and tenant inventory before migrating production routes. Backend authorization remains authoritative.
+The app depends on shared `@manacommunityapp/*` packages. Install and link those from the Mana workspace or private package registry before running `npm run dev` or `npm run build`. The standalone dependencies are not installed in this checkout yet. Set `VITE_API_BASE_URL` in `.env.local` to the API base URL.
