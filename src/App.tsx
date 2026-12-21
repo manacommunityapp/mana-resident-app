@@ -1,28 +1,260 @@
-import { AppShell, Badge, Card, CardContent, PageHeader, StatCard } from '@mana/ui-kit';
+import { useEffect, useState, type FormEvent } from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { type AccessSubject, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
+import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
+import { createAuthApi, ManaApiError, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
+import { AppShell, Badge, Button, Card, CardContent, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { api } from './lib/api';
+import { CartProvider } from './features/marketplace/CartContext';
+import CartPage from './features/marketplace/CartPage';
+import WishlistPage from './features/marketplace/WishlistPage';
+import MarketplacePage from './features/marketplace/MarketplacePage';
+import ListingDetailPage from './features/marketplace/ListingDetailPage';
+import OrdersPage from './features/marketplace/OrdersPage';
+import ResidentOverviewPage from './ResidentOverviewPage';
+import ResidentCommunityPage from './ResidentCommunityPage';
+import ResidentBookingsPage from './ResidentBookingsPage';
+import ResidentHelpdeskPage from './ResidentHelpdeskPage';
+import ResidentActivitiesPage from './ResidentActivitiesPage';
 import './index.css';
 
-const portalName = 'Mana Resident';
-const navItems = ["Dashboard","Community","Activities","Marketplace","Jewellery","Bookings","My Mana"];
+const auth = createAuthApi(api);
 
-export default function App() {
+type Session =
+  | { status: 'loading' }
+  | { status: 'signed-out' }
+  | { status: 'community-choice'; user: StoredUser; communities: CommunityRoleContext[] }
+  | { status: 'unassigned'; user: StoredUser }
+  | { status: 'ready'; user: StoredUser }
+  | { status: 'error'; message: string };
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+function MarketplaceRouteGate({ user }: { user: StoredUser }) {
+  return (
+    <PortalAccessProvider
+      portal="resident"
+      subject={user}
+      rule={RESIDENT_MARKETPLACE_ACCESS_RULE}
+      fallback={<div className="grid min-h-64 place-items-center"><Spinner label="Verifying marketplace access" /></div>}
+      denied={(decision) => <Card><CardContent className="p-6"><PageHeader title="Marketplace unavailable" description={decision.message} /></CardContent></Card>}
+    >
+      <CartProvider userId={user.userId} communityId={user.communityId ?? 0}>
+        <Outlet />
+      </CartProvider>
+    </PortalAccessProvider>
+  );
+}
+
+function MarketplaceIndex() {
+  const location = useLocation();
+  const legacyTab = new URLSearchParams(location.search).get('tab');
+  if (legacyTab === 'cart' || legacyTab === 'orders') return <Navigate to={legacyTab} replace />;
+  return <MarketplacePage />;
+}
+
+function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogout(): void; busy: boolean }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeItemId = location.pathname.startsWith('/marketplace/orders')
+    ? 'marketplace-orders'
+    : location.pathname.startsWith('/marketplace/cart')
+      ? 'marketplace-cart'
+      : location.pathname.startsWith('/marketplace/wishlist')
+      ? 'marketplace-wishlist'
+      : location.pathname.startsWith('/marketplace')
+        ? 'marketplace-browse'
+        : location.pathname === '/events'
+          ? 'events'
+          : location.pathname === '/facilities'
+            ? 'facilities'
+          : location.pathname === '/bookings'
+            ? 'bookings'
+            : location.pathname === '/helpdesk'
+              ? 'helpdesk'
+              : location.pathname === '/activities'
+                ? 'activities'
+            : 'overview';
+  const navGroups = [
+    { id: 'workspace', title: 'Workspace', items: [{ id: 'overview', label: 'Overview', href: '/' }] },
+    { id: 'community', title: 'Community', items: [
+      { id: 'events', label: 'Events', href: '/events' },
+      { id: 'activities', label: 'My activities', href: '/activities' },
+      { id: 'facilities', label: 'Facilities', href: '/facilities' },
+      { id: 'helpdesk', label: 'Helpdesk', href: '/helpdesk' },
+    ] },
+    { id: 'marketplace', title: 'Marketplace', items: [
+      { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
+      { id: 'marketplace-wishlist', label: 'Wishlist', href: '/marketplace/wishlist' },
+      { id: 'marketplace-cart', label: 'Shopping cart', href: '/marketplace/cart' },
+      { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders' },
+    ] },
+    { id: 'coming-soon', title: 'More resident features', items: [
+      { id: 'bookings', label: 'My bookings', href: '/bookings' },
+      { id: 'my-mana', label: 'My Mana', disabled: true },
+    ] },
+  ];
+
   return (
     <AppShell
-      brand={<span className="text-emerald-700">Mana</span>}
-      portalName={portalName}
-      activeItemId="overview"
-      navGroups={[{ id: 'main', title: 'Workspace', items: [{ id: 'overview', label: 'Overview', href: '/' }, ...navItems.map((label) => ({ id: label, label, href: '#' }))] }]}
-      headerActions={<Badge variant="secondary">Foundation</Badge>}
+      brand={<span className="font-bold text-emerald-700">Mana</span>}
+      portalName="Resident"
+      activeItemId={activeItemId}
+      navGroups={navGroups}
+      onNavigate={(item) => { if (item.href) navigate(item.href); }}
+      headerActions={<div className="flex items-center gap-3"><Badge variant="success">{user.communityName || 'Community #' + user.communityId}</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
     >
-      <PageHeader title={portalName} description="Portal foundation is ready for route-by-route extraction." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Portal" value="resident" />
-        <StatCard label="Shared backend" value="API SDK ready" />
-        <StatCard label="Access control" value="Auth SDK ready" />
-        <StatCard label="Design system" value="UI kit ready" />
-      </div>
-      <Card className="mt-6"><CardContent className="pt-6">
-        <p className="text-sm text-slate-600">This is a clean application shell. Import existing pages only after their routes, API calls, guards, permissions, and tenant context are documented in the extraction map.</p>
-      </CardContent></Card>
+      <Routes>
+        <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} />} />
+        <Route path="/events" element={<ResidentCommunityPage kind="events" />} />
+        <Route path="/facilities" element={<ResidentCommunityPage kind="facilities" />} />
+        <Route path="/bookings" element={<ResidentBookingsPage />} />
+        <Route path="/helpdesk" element={<ResidentHelpdeskPage />} />
+        <Route path="/activities" element={<ResidentActivitiesPage />} />
+        <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
+          <Route index element={<MarketplaceIndex />} />
+          <Route path="wishlist" element={<WishlistPage />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="cart" element={<CartPage />} />
+          <Route path=":listingId" element={<ListingDetailPage />} />
+        </Route>
+        <Route path="*" element={<Card><CardContent className="p-6"><PageHeader title="Page not found" description="This route has not been extracted into the resident portal." /></CardContent></Card>} />
+      </Routes>
     </AppShell>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session>({ status: 'loading' });
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [selectedCommunity, setSelectedCommunity] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function establishSession(user: StoredUser) {
+    if (user.communityId !== undefined && user.communityId !== null) {
+      setSession({ status: 'ready', user });
+      return;
+    }
+    const { communities } = await auth.myCommunities();
+    if (communities.length === 1) {
+      await auth.switchCommunity(communities[0].communityId);
+      setSession({ status: 'ready', user: await auth.getMe() });
+    } else if (communities.length > 1) {
+      setSession({ status: 'community-choice', user, communities });
+      setSelectedCommunity(String(communities[0].communityId));
+    } else {
+      setSession({ status: 'unassigned', user });
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    auth.getMe()
+      .then(async (user) => { if (active) await establishSession(user); })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        if (cause instanceof ManaApiError && cause.status === 401) setSession({ status: 'signed-out' });
+        else setSession({ status: 'error', message: messageOf(cause) });
+      });
+    return () => { active = false; };
+  }, []);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await auth.login({ identifier: identifier.trim(), password });
+      setPassword('');
+      await establishSession(await auth.getMe());
+    } catch (cause) {
+      setError(messageOf(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCommunitySelect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedCommunity) return;
+    setBusy(true);
+    setError('');
+    try {
+      await auth.switchCommunity(Number(selectedCommunity));
+      await establishSession(await auth.getMe());
+    } catch (cause) {
+      setError(messageOf(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    setBusy(true);
+    try { await auth.logout(); } catch { /* clear the local view even if the server session already expired */ }
+    setSession({ status: 'signed-out' });
+    setBusy(false);
+  }
+
+  if (session.status === 'loading') return <main className="grid min-h-screen place-items-center"><Spinner label="Checking your Mana session" /></main>;
+
+  if (session.status === 'error') {
+    return <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="space-y-4 p-6">
+      <PageHeader title="Could not verify your session" description={session.message} />
+      <Button onClick={() => window.location.reload()}>Try again</Button>
+    </CardContent></Card></main>;
+  }
+
+  if (session.status === 'signed-out') {
+    return <main className="mx-auto grid min-h-screen max-w-md place-items-center p-6"><Card className="w-full"><CardContent className="space-y-5 p-6">
+      <PageHeader title="Sign in to Mana" description="Use your Mana account to open your resident workspace." />
+      <form className="space-y-4" onSubmit={handleLogin}>
+        <label className="block space-y-1.5 text-sm font-medium">Email or mobile number
+          <Input autoComplete="username" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} />
+        </label>
+        <label className="block space-y-1.5 text-sm font-medium">Password
+          <Input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+        </label>
+        {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+        <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+      </form>
+    </CardContent></Card></main>;
+  }
+
+  if (session.status === 'community-choice') {
+    return <main className="mx-auto grid min-h-screen max-w-md place-items-center p-6"><Card className="w-full"><CardContent className="space-y-5 p-6">
+      <PageHeader title="Choose a community" description="Your account has access to more than one Mana community." />
+      <form className="space-y-4" onSubmit={handleCommunitySelect}>
+        <label className="block space-y-1.5 text-sm font-medium">Community
+          <select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={selectedCommunity} onChange={(event) => setSelectedCommunity(event.target.value)}>
+            {session.communities.map((community) => <option key={community.communityId} value={community.communityId}>{community.communityName || 'Community ' + community.communityId}</option>)}
+          </select>
+        </label>
+        {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+        <Button type="submit" disabled={busy}>{busy ? 'Opening…' : 'Open community'}</Button>
+      </form>
+    </CardContent></Card></main>;
+  }
+
+  if (session.status === 'unassigned') {
+    return <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="space-y-4 p-6">
+      <PageHeader title="No community workspace found" description={'Signed in as ' + (session.user.fullName || session.user.email || session.user.userId) + '. Ask your community administrator to add this account, then try again.'} />
+      <Button variant="outline" onClick={handleLogout} disabled={busy}>Sign out</Button>
+    </CardContent></Card></main>;
+  }
+
+  const user = session.user;
+  const subject: AccessSubject = user;
+  return <PortalAccessProvider
+    portal="resident"
+    subject={subject}
+    fallback={<main className="grid min-h-screen place-items-center"><Spinner label="Verifying resident workspace access" /></main>}
+    denied={(decision) => <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="p-6"><PageHeader title="Resident workspace unavailable" description={decision.message} /></CardContent></Card></main>}
+  >
+    <BrowserRouter><ResidentWorkspace user={user} onLogout={() => void handleLogout()} busy={busy} /></BrowserRouter>
+  </PortalAccessProvider>;
 }
