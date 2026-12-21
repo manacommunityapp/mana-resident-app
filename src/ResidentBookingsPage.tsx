@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Button, Card, CardContent, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { createCommunityFacilitiesApi, type CommunityFacilitySummary, type PageResponse, type ResidentFacilityBooking } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
+import FacilityAvailability from './FacilityAvailability';
 
 const facilitiesApi = createCommunityFacilitiesApi(api);
 type BookableFacility = CommunityFacilitySummary & { paymentRequired?: boolean; termsAndConditions?: string | null; bookingDurationMinutes?: number | null };
@@ -17,7 +18,7 @@ function localDateInputValue() {
   return local.toISOString().slice(0, 10);
 }
 
-export default function ResidentBookingsPage({ canBook = false }: { canBook?: boolean }) {
+export default function ResidentBookingsPage({ canBook = false, canViewSlots = false }: { canBook?: boolean; canViewSlots?: boolean }) {
   const [result, setResult] = useState<PageResponse<ResidentFacilityBooking> | null>(null);
   const [facilities, setFacilities] = useState<BookableFacility[]>([]);
   const [page, setPage] = useState(0);
@@ -27,6 +28,7 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
   const [endTime, setEndTime] = useState('19:00');
   const [purpose, setPurpose] = useState('');
   const [numberOfGuests, setNumberOfGuests] = useState('1');
+  const [availabilityVersion, setAvailabilityVersion] = useState(0);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -63,6 +65,7 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
       });
       setNotice('Booking request submitted. The backend will apply availability, approval and payment rules.');
       setPurpose(''); setAcceptedTerms(false);
+      setAvailabilityVersion((value) => value + 1);
       await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The booking request could not be submitted.'); }
     finally { setCreating(false); }
@@ -73,6 +76,7 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
     setBusyId(booking.id); setError('');
     try {
       await facilitiesApi.cancelMyBooking(booking.id, 'Cancelled by resident');
+      setAvailabilityVersion((value) => value + 1);
       await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The booking could not be cancelled.'); }
     finally { setBusyId(null); }
@@ -87,6 +91,7 @@ export default function ResidentBookingsPage({ canBook = false }: { canBook?: bo
         <label className="space-y-1 text-sm">Facility<select required className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3" value={resourceId} onChange={(event) => { setResourceId(event.target.value); setAcceptedTerms(false); }}><option value="">Select an available facility</option>{availableFacilities.map((facility) => <option key={facility.id} value={facility.id} disabled={facility.paymentRequired !== false}>{facility.name}{facility.paymentRequired !== false ? ' · payment workflow unavailable' : ''}</option>)}</select></label>
         <label className="space-y-1 text-sm">Date<Input type="date" required min={localDateInputValue()} value={bookingDate} onChange={(event) => setBookingDate(event.target.value)} /></label>
         <label className="space-y-1 text-sm">Guests<Input type="number" min="1" max={selectedFacility?.capacity ?? undefined} required value={numberOfGuests} onChange={(event) => setNumberOfGuests(event.target.value)} />{selectedFacility?.capacity ? <span className="block text-xs text-slate-500">Capacity: {selectedFacility.capacity}</span> : null}</label>
+        {canViewSlots && selectedFacility && bookingDate && bookingDate >= localDateInputValue() ? <FacilityAvailability key={resourceId + ':' + bookingDate} resourceId={resourceId} date={bookingDate} refreshVersion={availabilityVersion} disabled={creating} onSelect={(start, end) => { setStartTime(start); setEndTime(end); }} /> : null}
         <label className="space-y-1 text-sm">Start time<Input type="time" required value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
         <label className="space-y-1 text-sm">End time<Input type="time" required value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
         <label className="space-y-1 text-sm">Purpose (optional)<Input maxLength={500} value={purpose} onChange={(event) => setPurpose(event.target.value)} /></label>

@@ -20,3 +20,5 @@ Order history uses `GET /api/marketplace/orders/purchases`, which is scoped by t
 ## Local development
 
 The app depends on shared `@manacommunityapp/*` packages. Install and link those from the Mana workspace or private package registry before running `npm run dev` or `npm run build`. The standalone dependencies are not installed in this checkout yet. Set `VITE_API_BASE_URL` in `.env.local` to the API base URL.
+
+- Facility bookings include community-scoped schedule availability for permitted residents. Selecting an offered daytime slot fills the booking times; the backend makes the final availability decision. Slot display contains time and availability only.
