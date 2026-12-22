@@ -12,6 +12,7 @@ test('keeps legacy event and amenity workflows explicit until their full behavio
 test('maps supported Marketplace tab links and preserves unrelated query state', () => {
   assert.equal(resolveResidentLegacyUrl('/marketplace', '?tab=cart&returnTo=checkout', '#items'), '/marketplace/cart?returnTo=checkout#items');
   assert.equal(resolveResidentLegacyUrl('/marketplace', '?tab=orders&page=2'), '/marketplace/orders?page=2');
+  assert.equal(resolveResidentLegacyUrl('/marketplace', '?tab=vendors&source=home', '#stores'), '/marketplace/stores?source=home#stores');
   assert.equal(resolveResidentLegacyUrl('/marketplace', '?tab=wishlist'), null);
   assert.equal(resolveResidentLegacyUrl('/marketplace', '?q=lamp'), null);
 });

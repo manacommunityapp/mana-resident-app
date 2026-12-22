@@ -4,11 +4,12 @@ export function resolveResidentLegacyUrl(pathname: string, search = '', hash = '
 
   const params = new URLSearchParams(search);
   const tab = params.get('tab');
-  if (tab !== 'cart' && tab !== 'orders') return null;
+  if (tab !== 'cart' && tab !== 'orders' && tab !== 'vendors') return null;
 
   params.delete('tab');
   const remainingQuery = params.toString();
-  return `/marketplace/${tab}${remainingQuery ? `?${remainingQuery}` : ''}${hash}`;
+  const target = tab === 'vendors' ? 'stores' : tab;
+  return `/marketplace/${target}${remainingQuery ? `?${remainingQuery}` : ''}${hash}`;
 }
 
 /** Known legacy routes that must not be interpreted as Marketplace listing IDs. */
