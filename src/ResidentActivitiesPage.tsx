@@ -7,6 +7,7 @@ import ReferencePaymentPanel from './ReferencePaymentPanel';
 
 const events = createCommunityEventsApi(api);
 const payments = createUnifiedPaymentApi(api);
+type CommunityRegistration = ResidentEventRegistration & { community?: { id: number } | null };
 
 function when(date?: string | null, time?: string | null) {
   if (!date) return 'Schedule to be announced';
@@ -15,19 +16,20 @@ function when(date?: string | null, time?: string | null) {
   return time ? `${label} · ${time}` : label;
 }
 
-function eligibleForOnlinePayment(registration: ResidentEventRegistration) {
+function eligibleForOnlinePayment(registration: CommunityRegistration, communityId?: number) {
   // Proof-based payments use PENDING; those registrations must be reviewed by the office.
   // Sub-activity bookings have distinct payment and capacity rules.
   const now = new Date();
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-  return /^(event-)?\d+$/.test(registration.activityId ?? '') &&
+  return Boolean(communityId && registration.community?.id === communityId) &&
+    /^(event-)?\d+$/.test(registration.activityId ?? '') &&
     registration.status === 'CONFIRMED' && registration.paymentStatus === 'INITIATED' &&
     Boolean(registration.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(registration.eventDate) && registration.eventDate >= today) &&
     Number.isFinite(Number(registration.bookingFee)) && Number(registration.bookingFee) > 0;
 }
 
 export default function ResidentActivitiesPage({ communityId, userId }: { communityId?: number; userId: string }) {
-  const [registrations, setRegistrations] = useState<ResidentEventRegistration[]>([]);
+  const [registrations, setRegistrations] = useState<CommunityRegistration[]>([]);
   const [checkoutOptions, setCheckoutOptions] = useState<MarketplaceCheckoutOptions | null>(null);
   const [paymentId, setPaymentId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export default function ResidentActivitiesPage({ communityId, userId }: { commun
   }, [communityId]);
 
   const canPayOnline = Boolean(communityId && checkoutOptions?.gatewayOptions.some(supportsHostedGateway));
-  const paymentRegistration = registrations.find((registration) => registration.id === paymentId && eligibleForOnlinePayment(registration));
+  const paymentRegistration = registrations.find((registration) => registration.id === paymentId && eligibleForOnlinePayment(registration, communityId));
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3"><PageHeader title="My activities" description="Event and activity registrations linked to your Mana account." /><Button size="sm" variant="outline" onClick={() => void refresh()} disabled={loading || !!paymentRegistration}>Refresh</Button></div>
@@ -74,7 +76,7 @@ export default function ResidentActivitiesPage({ communityId, userId }: { commun
         <p className="text-sm text-slate-600">{when(registration.eventDate, registration.eventTime)}</p>
         <p className="text-sm text-slate-600">{registration.venue || registration.category || 'Community activity'}</p>
         <div className="flex flex-wrap gap-x-5 gap-y-1 border-t pt-3 text-xs text-slate-500"><span>Participants: {registration.devoteeCount || 1}</span><span>Payment: {registration.paymentStatus || '—'}</span><span>Fee: {registration.bookingFee == null ? '—' : `₹${Number(registration.bookingFee).toLocaleString()}`}</span></div>
-        {canPayOnline && eligibleForOnlinePayment(registration) && <Button size="sm" disabled={!!paymentRegistration} onClick={() => { setPaymentId(registration.id); setNotice(''); }}>Pay or resume payment</Button>}
+        {canPayOnline && eligibleForOnlinePayment(registration, communityId) && <Button size="sm" disabled={!!paymentRegistration} onClick={() => { setPaymentId(registration.id); setNotice(''); }}>Pay or resume payment</Button>}
         {registration.paymentStatus === 'PENDING' && <p className="text-xs text-slate-500">Contact your community office for pending payment review.</p>}
       </CardContent>
     </Card>)}</div> : null}
