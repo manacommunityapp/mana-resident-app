@@ -113,7 +113,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} />} />
         <Route path="/events" element={<ResidentCommunityPage kind="events" />} />
         <Route path="/facilities" element={<ResidentCommunityPage kind="facilities" />} />
-        <Route path="/bookings" element={<ResidentBookingsPage canViewSlots={user.permissions?.some((permission) => ['View Resource Booking', 'View Amenities'].includes(permission)) ?? false} canBook={user.permissions?.some((permission) => ['Book Amenity', 'View Resource Booking', 'View Amenities'].includes(permission)) ?? false} />} />
+        <Route path="/bookings" element={<ResidentBookingsPage userId={user.userId} communityId={user.communityId} canViewSlots={user.permissions?.some((permission) => ['View Resource Booking', 'View Amenities'].includes(permission)) ?? false} canBook={user.permissions?.some((permission) => ['Book Amenity', 'View Resource Booking', 'View Amenities'].includes(permission)) ?? false} />} />
         <Route path="/helpdesk" element={<ResidentHelpdeskPage />} />
         <Route path="/activities" element={<ResidentActivitiesPage />} />
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />

@@ -27,6 +27,7 @@ jobs:
         run: pnpm run build
         env:
           VITE_API_BASE_URL: /api
+          VITE_CASHFREE_MODE: ${{ vars.VITE_CASHFREE_MODE }}
       - name: Upload deployment artifact
         uses: actions/upload-artifact@v4
         with:

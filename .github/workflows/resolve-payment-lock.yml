@@ -1,0 +1,29 @@
+name: Resolve payment SDK lockfile
+on:
+  push:
+    branches:
+      - codex/resident-paid-facility-checkout
+permissions:
+  contents: read
+  packages: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve private package lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: payment-lockfile
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 1
