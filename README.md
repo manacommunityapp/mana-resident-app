@@ -12,7 +12,7 @@ Resident web portal foundation built with React, TypeScript, and Vite.
 - Community event directory at `/events` with free event registration and registration history; paid sign-up remains in the event payment workflow. Facility directory at `/facilities`.
 - Paginated booking history, resident-owned cancellation, and free-facility booking requests at `/bookings`; paid resources use configured hosted checkout when available, and the backend applies availability, approval, fee, and refund rules.
 - `/helpdesk` ticket creation and paginated resident-owned request tracking.
-- `/activities` personal event-registration history, loaded for the authenticated account.
+- `/activities` personal event-registration history, loaded for the authenticated account, with hosted payment recovery for existing eligible confirmed event registrations.
 - `/my-mana` self-profile updates for name, gender, residence and bio, plus community workspace switching limited to memberships returned for the signed-in account.
 
 Order history uses `GET /api/marketplace/orders/purchases`, which is scoped by the authenticated buyer and selected community. The home dashboard and community directories use resident-authorized upcoming-event and facility list endpoints that derive the community from the signed-in user. Helpdesk requests use the authenticated user's ticket endpoints; the backend checks the `Create Ticket` authority on submission. `/activities` uses the authenticated user's own registrations endpoint. Free event registration and free facility booking requests are implemented; paid event registration, booking rescheduling, and seller-side order management remain future work.
@@ -24,3 +24,5 @@ The app depends on shared `@manacommunityapp/*` packages. Install and link those
 - Facility bookings include community-scoped schedule availability for permitted residents. Selecting an offered daytime slot fills the booking times; the backend makes the final availability decision. Slot display contains time and availability only.
 
 - Paid facility checkout uses the unified payment SDK, community-configured Cashfree or Razorpay hosted checkout, server-calculated order amounts and verified payment status. Pay-later reservations are offered only when the facility permits them. Set VITE_CASHFREE_MODE to sandbox or production for the deployment's configured Cashfree account. Hosted gateway domain registration and sandbox smoke verification are required before production rollout.
+
+Existing confirmed event reservations with an initiated, positive fee can use the shared hosted checkout against the registration ID. Pending manual-payment reviews and specialised sub-activities remain with their existing workflows. New paid sign-up requires a separate reservation and payment lifecycle.
