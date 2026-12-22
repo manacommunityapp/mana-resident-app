@@ -17,6 +17,7 @@ import ResidentBookingsPage from './ResidentBookingsPage';
 import ResidentHelpdeskPage from './ResidentHelpdeskPage';
 import ResidentActivitiesPage from './ResidentActivitiesPage';
 import ResidentAccountPage from './ResidentAccountPage';
+import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from './lib/legacy-routes';
 import './index.css';
 
 const auth = createAuthApi(api);
@@ -51,9 +52,24 @@ function MarketplaceRouteGate({ user }: { user: StoredUser }) {
 
 function MarketplaceIndex() {
   const location = useLocation();
-  const legacyTab = new URLSearchParams(location.search).get('tab');
-  if (legacyTab === 'cart' || legacyTab === 'orders') return <Navigate to={legacyTab} replace />;
+  const legacyTarget = resolveResidentLegacyUrl(location.pathname, location.search, location.hash);
+  if (legacyTarget) return <Navigate to={legacyTarget} replace />;
   return <MarketplacePage />;
+}
+
+function LegacyRouteUnavailable() {
+  const location = useLocation();
+  return (
+    <Card>
+      <CardContent className="space-y-4 p-6">
+        <PageHeader
+          title="This workflow is not in Resident yet"
+          description={`The legacy link ${location.pathname} needs a separate workflow before it can move to this portal. Continue using the existing community app for now.`}
+        />
+        <Button variant="outline" onClick={() => window.history.back()}>Go back</Button>
+      </CardContent>
+    </Card>
+  );
 }
 
 function featureAllowed(user: StoredUser, modules: string[], permissions: string[]) {
@@ -138,6 +154,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       headerActions={<div className="flex items-center gap-3"><Badge variant="success">{user.communityName || 'Community #' + user.communityId}</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
     >
       <Routes>
+        {Array.from(unextractedLegacyPaths, (path) => (
+          <Route key={path} path={path} element={<LegacyRouteUnavailable />} />
+        ))}
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
         <Route path="/events" element={canViewEvents ? <ResidentCommunityPage kind="events" canRegister={canRegister} /> : <FeatureUnavailable title="Events" />} />
         <Route path="/facilities" element={canViewFacilities ? <ResidentCommunityPage kind="facilities" /> : <FeatureUnavailable title="Facilities" />} />
@@ -150,6 +169,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
           <Route path="wishlist" element={<WishlistPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="cart" element={<CartPage />} />
+          {Array.from(unextractedMarketplacePaths, (path) => (
+            <Route key={path} path={path} element={<LegacyRouteUnavailable />} />
+          ))}
           <Route path=":listingId" element={<ListingDetailPage />} />
         </Route>
         <Route path="*" element={<Card><CardContent className="p-6"><PageHeader title="Page not found" description="This route has not been extracted into the resident portal." /></CardContent></Card>} />

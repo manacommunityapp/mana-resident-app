@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from '../src/lib/legacy-routes.ts';
+
+test('keeps legacy event and amenity workflows explicit until their full behavior is extracted', () => {
+  for (const path of ['/events/registration', '/events/schedule', '/amenity-access']) {
+    assert.equal(resolveResidentLegacyUrl(path, '?community=7'), null);
+    assert.ok(unextractedLegacyPaths.has(path));
+  }
+});
+
+test('maps supported Marketplace tab links and preserves unrelated query state', () => {
+  assert.equal(resolveResidentLegacyUrl('/marketplace', '?tab=cart&returnTo=checkout', '#items'), '/marketplace/cart?returnTo=checkout#items');
+  assert.equal(resolveResidentLegacyUrl('/marketplace', '?tab=orders&page=2'), '/marketplace/orders?page=2');
+  assert.equal(resolveResidentLegacyUrl('/marketplace', '?tab=wishlist'), null);
+  assert.equal(resolveResidentLegacyUrl('/marketplace', '?q=lamp'), null);
+});
+
+test('does not guess compatibility for unreviewed route families', () => {
+  assert.equal(resolveResidentLegacyUrl('/guards'), null);
+  assert.equal(resolveResidentLegacyUrl('/events/registration/42'), null);
+  assert.ok(unextractedMarketplacePaths.has('sell'));
+  assert.ok(unextractedMarketplacePaths.has('donations'));
+});
