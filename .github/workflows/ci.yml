@@ -40,8 +40,8 @@ jobs:
           retention-days: 14
       - name: Build and smoke-test independent portal image
         run: |
-          set -eu
-          image="mana-portal:$GITHUB_SHA"
+          set -euo pipefail
+          image="${GITHUB_REPOSITORY##*/}:$GITHUB_SHA"
           docker build --tag "$image" --file deploy/Dockerfile .
           if docker run --rm "$image"; then
             echo "Container unexpectedly accepted a missing API origin." >&2

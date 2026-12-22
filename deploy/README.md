@@ -36,7 +36,7 @@ the selected deployment host:
 gzip -dc portal-image.tar.gz | docker load
 docker run --rm -p 127.0.0.1:8080:8080 \
   -e MANA_API_UPSTREAM=http://mana-api:8080 \
-  mana-portal:<commit-sha>
+  mana-resident-app:<commit-sha>
 ```
 
 Use the image tag printed by `docker load` and a runtime network where the
