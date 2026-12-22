@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
-import { type AccessSubject, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
+import { type AccessSubject, evaluatePortalAccess, hasAnyRole, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
 import { AppShell, Badge, Button, Card, CardContent, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
@@ -56,6 +56,22 @@ function MarketplaceIndex() {
   return <MarketplacePage />;
 }
 
+function featureAllowed(user: StoredUser, modules: string[], permissions: string[]) {
+  return evaluatePortalAccess('resident', user, {
+    portal: 'resident',
+    description: 'Resident community feature',
+    requireCommunity: true,
+    anyModules: modules,
+    anyPermissions: permissions,
+    anyRoles: ['SUPER_ADMIN'],
+    allowSuperAdmin: false,
+  }).allowed;
+}
+
+function FeatureUnavailable({ title }: { title: string }) {
+  return <Card><CardContent className="p-6"><PageHeader title={title + ' unavailable'} description="The community module and required account permission must be enabled to open this feature." /></CardContent></Card>;
+}
+
 function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogout(): void; busy: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -80,13 +96,25 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
               : location.pathname === '/my-mana'
                 ? 'my-mana'
             : 'overview';
+  const platformAdmin = hasAnyRole(user.role, user.roles, ['SUPER_ADMIN']);
+  const eventModules = ['EVENTS', 'CALENDAR'];
+  const bookingModules = ['BOOKINGS', 'AMENITY_MGMT', 'FACILITIES'];
+  const canViewEvents = featureAllowed(user, eventModules, ['View Events', 'View Event Dashboard', 'View Event Admin Dashboard', 'View Event User Dashboard', 'View Event Schedule']);
+  const canRegister = canViewEvents && (platformAdmin || (user.permissions?.includes('Register Event') ?? false));
+  const canViewActivities = featureAllowed(user, eventModules, ['View Events', 'View Event Registration', 'View Event Registrations', 'Register Event']);
+  const canViewFacilities = featureAllowed(user, bookingModules, ['View Resource Booking', 'View Amenities']);
+  const canViewBookings = featureAllowed(user, bookingModules, ['View Resource Booking']);
+  const canBook = canViewBookings && (platformAdmin || (user.permissions?.some((permission) => ['Book Amenity', 'View Resource Booking', 'View Amenities'].includes(permission)) ?? false));
+  const canViewHelpdesk = featureAllowed(user, ['HELPDESK', 'HELPDESK_MGMT'], ['View Tickets']);
+  const canCreateTicket = canViewHelpdesk && (platformAdmin || (user.permissions?.includes('Create Ticket') ?? false));
+
   const navGroups = [
     { id: 'workspace', title: 'Workspace', items: [{ id: 'overview', label: 'Overview', href: '/' }] },
     { id: 'community', title: 'Community', items: [
-      { id: 'events', label: 'Events', href: '/events' },
-      { id: 'activities', label: 'My activities', href: '/activities' },
-      { id: 'facilities', label: 'Facilities', href: '/facilities' },
-      { id: 'helpdesk', label: 'Helpdesk', href: '/helpdesk' },
+      { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
+      { id: 'activities', label: 'My activities', href: '/activities', disabled: !canViewActivities },
+      { id: 'facilities', label: 'Facilities', href: '/facilities', disabled: !canViewFacilities },
+      { id: 'helpdesk', label: 'Helpdesk', href: '/helpdesk', disabled: !canViewHelpdesk },
     ] },
     { id: 'marketplace', title: 'Marketplace', items: [
       { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
@@ -95,7 +123,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders' },
     ] },
     { id: 'account', title: 'Account and bookings', items: [
-      { id: 'bookings', label: 'My bookings', href: '/bookings' },
+      { id: 'bookings', label: 'My bookings', href: '/bookings', disabled: !canViewBookings },
       { id: 'my-mana', label: 'My Mana', href: '/my-mana' },
     ] },
   ];
@@ -110,12 +138,12 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       headerActions={<div className="flex items-center gap-3"><Badge variant="success">{user.communityName || 'Community #' + user.communityId}</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
     >
       <Routes>
-        <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} />} />
-        <Route path="/events" element={<ResidentCommunityPage kind="events" />} />
-        <Route path="/facilities" element={<ResidentCommunityPage kind="facilities" />} />
-        <Route path="/bookings" element={<ResidentBookingsPage userId={user.userId} communityId={user.communityId} canViewSlots={user.permissions?.some((permission) => ['View Resource Booking', 'View Amenities'].includes(permission)) ?? false} canBook={user.permissions?.some((permission) => ['Book Amenity', 'View Resource Booking', 'View Amenities'].includes(permission)) ?? false} />} />
-        <Route path="/helpdesk" element={<ResidentHelpdeskPage />} />
-        <Route path="/activities" element={<ResidentActivitiesPage key={user.communityId} communityId={user.communityId} userId={user.userId} />} />
+        <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
+        <Route path="/events" element={canViewEvents ? <ResidentCommunityPage kind="events" canRegister={canRegister} /> : <FeatureUnavailable title="Events" />} />
+        <Route path="/facilities" element={canViewFacilities ? <ResidentCommunityPage kind="facilities" /> : <FeatureUnavailable title="Facilities" />} />
+        <Route path="/bookings" element={canViewBookings ? <ResidentBookingsPage userId={user.userId} communityId={user.communityId} canViewSlots={canViewBookings} canBook={canBook} /> : <FeatureUnavailable title="Bookings" />} />
+        <Route path="/helpdesk" element={canViewHelpdesk ? <ResidentHelpdeskPage canCreate={canCreateTicket} /> : <FeatureUnavailable title="Helpdesk" />} />
+        <Route path="/activities" element={canViewActivities ? <ResidentActivitiesPage key={user.communityId} communityId={user.communityId} userId={user.userId} /> : <FeatureUnavailable title="My activities" />} />
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
@@ -259,6 +287,6 @@ export default function App() {
     fallback={<main className="grid min-h-screen place-items-center"><Spinner label="Verifying resident workspace access" /></main>}
     denied={(decision) => <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="p-6"><PageHeader title="Resident workspace unavailable" description={decision.message} /></CardContent></Card></main>}
   >
-    <BrowserRouter><ResidentWorkspace user={user} onLogout={() => void handleLogout()} busy={busy} /></BrowserRouter>
+    <BrowserRouter><ResidentWorkspace key={user.userId + ':' + user.communityId} user={user} onLogout={() => void handleLogout()} busy={busy} /></BrowserRouter>
   </PortalAccessProvider>;
 }

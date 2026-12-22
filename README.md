@@ -26,3 +26,5 @@ The app depends on shared `@manacommunityapp/*` packages. Install and link those
 - Paid facility checkout uses the unified payment SDK, community-configured Cashfree or Razorpay hosted checkout, server-calculated order amounts and verified payment status. Pay-later reservations are offered only when the facility permits them. Set VITE_CASHFREE_MODE to sandbox or production for the deployment's configured Cashfree account. Hosted gateway domain registration and sandbox smoke verification are required before production rollout.
 
 Existing confirmed event reservations with an initiated, positive fee can use the shared hosted checkout against the registration ID. Pending manual-payment reviews and specialised sub-activities remain with their existing workflows. New paid sign-up requires a separate reservation and payment lifecycle.
+
+Resident event, registration history, facilities, bookings and helpdesk routes require their community module and route permission before loading data. The overview requests only enabled modules. Event registration and new helpdesk requests additionally require their action permissions.

@@ -6,7 +6,7 @@ import { api } from './lib/api';
 const helpdesk = createResidentHelpdeskApi(api);
 const emptyForm: CreateResidentHelpdeskTicket = { subject: '', description: '', category: 'GENERAL', priority: 'MEDIUM' };
 
-export default function ResidentHelpdeskPage() {
+export default function ResidentHelpdeskPage({ canCreate }: { canCreate: boolean }) {
   const [result, setResult] = useState<PageResponse<ResidentHelpdeskTicket> | null>(null);
   const [page, setPage] = useState(0);
   const [form, setForm] = useState<CreateResidentHelpdeskTicket>(emptyForm);
@@ -24,7 +24,7 @@ export default function ResidentHelpdeskPage() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSubmitting(true); setError(''); setNotice('');
+    event.preventDefault(); if (!canCreate || submitting) return; setSubmitting(true); setError(''); setNotice('');
     try {
       await helpdesk.createTicket({ ...form, subject: form.subject.trim(), description: form.description.trim(), locationArea: form.locationArea?.trim() || undefined, preferredTimeSlot: form.preferredTimeSlot?.trim() || undefined });
       setForm(emptyForm); setPage(0); setNotice('Your request was submitted.');
@@ -37,14 +37,14 @@ export default function ResidentHelpdeskPage() {
     <PageHeader title="Helpdesk" description="Raise a community request and follow its status from your account." />
     {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
     {notice ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p> : null}
-    <Card><CardContent className="p-5"><h2 className="mb-4 font-semibold">New request</h2><form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => void submit(event)}>
+    {canCreate && <Card><CardContent className="p-5"><h2 className="mb-4 font-semibold">New request</h2><form className="grid gap-4 md:grid-cols-2" onSubmit={(event) => void submit(event)}>
       <label className="space-y-1.5 text-sm font-medium">Subject<Input required maxLength={200} value={form.subject} onChange={(event) => setForm((value) => ({ ...value, subject: event.target.value }))} /></label>
       <label className="space-y-1.5 text-sm font-medium">Category<select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={form.category} onChange={(event) => setForm((value) => ({ ...value, category: event.target.value as CreateResidentHelpdeskTicket['category'] }))}><option value="GENERAL">General</option><option value="PLUMBING">Plumbing</option><option value="ELECTRICAL">Electrical</option><option value="CARPENTRY">Carpentry</option><option value="SECURITY">Security</option><option value="PARKING">Parking</option><option value="NOISE">Noise</option><option value="CLEANLINESS">Cleanliness</option><option value="ELEVATOR">Elevator</option><option value="OTHER">Other</option></select></label>
       <label className="space-y-1.5 text-sm font-medium">Priority<select className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={form.priority} onChange={(event) => setForm((value) => ({ ...value, priority: event.target.value as CreateResidentHelpdeskTicket['priority'] }))}><option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option><option value="CRITICAL">Critical</option></select></label>
       <label className="space-y-1.5 text-sm font-medium">Location<Input maxLength={120} placeholder="Building, floor or area" value={form.locationArea || ''} onChange={(event) => setForm((value) => ({ ...value, locationArea: event.target.value }))} /></label>
       <label className="space-y-1.5 text-sm font-medium md:col-span-2">Description<textarea className="min-h-28 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" required maxLength={10000} value={form.description} onChange={(event) => setForm((value) => ({ ...value, description: event.target.value }))} /></label>
       <div className="md:col-span-2"><Button type="submit" disabled={submitting}>{submitting ? 'Submitting…' : 'Submit request'}</Button></div>
-    </form></CardContent></Card>
+    </form></CardContent></Card>}
     <Card><CardContent className="p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">My requests</h2><Button size="sm" variant="outline" onClick={() => void refresh()} disabled={loading}>Refresh</Button></div>
       {loading ? <Spinner label="Loading your helpdesk requests" /> : !result?.content.length ? <p className="text-sm text-slate-600">You have not submitted a helpdesk request yet.</p> : <div className="space-y-3">{result.content.map((ticket) => <article key={ticket.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><div className="font-semibold">{ticket.subject}</div><div className="mt-1 text-xs text-slate-500">{ticket.ticketNumber} · {ticket.category || 'GENERAL'} · {ticket.priority || 'MEDIUM'}</div></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{ticket.status}</span></div><p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{ticket.description}</p><div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500"><span>{ticket.locationArea || 'No location provided'}</span>{ticket.assignedToName ? <span>Assigned to {ticket.assignedToName}</span> : null}{ticket.slaDueAt ? <span>Target {new Date(ticket.slaDueAt).toLocaleString()}</span> : null}</div>{ticket.adminRemarks ? <p className="mt-3 rounded bg-slate-50 p-3 text-sm">Update: {ticket.adminRemarks}</p> : null}</article>)}</div>}
       {result && result.totalPages > 1 ? <div className="mt-4 flex items-center justify-between border-t pt-3"><span className="text-sm text-slate-500">Page {page + 1} of {result.totalPages}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={loading || page === 0} onClick={() => setPage((value) => value - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={loading || page + 1 >= result.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button></div></div> : null}
