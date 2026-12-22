@@ -14,9 +14,10 @@ function rawKey(order: UnifiedPaymentOrder, userId: string) {
   return order.idempotencyKey.startsWith(prefix) ? order.idempotencyKey.slice(prefix.length) : undefined;
 }
 
-export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, communityId, userId, options, onClose, onPaid }: {
-  bookingId: number;
-  bookingNumber: string;
+export default function ReferencePaymentPanel({ referenceType, referenceId, referenceLabel, amount, communityId, userId, options, onClose, onPaid }: {
+  referenceType: 'AMENITY_BOOKING' | 'EVENT_REGISTRATION';
+  referenceId: number;
+  referenceLabel: string;
   amount: number;
   communityId: number;
   userId: string;
@@ -36,7 +37,7 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
   const [notice, setNotice] = useState('');
 
   async function loadHistory() {
-    const rows = await payments.getOrdersForReference('AMENITY_BOOKING', bookingId);
+    const rows = await payments.getOrdersForReference(referenceType, referenceId);
     const sorted = [...rows].sort((a, b) => b.id - a.id);
     setHistory(sorted);
     return sorted;
@@ -44,7 +45,7 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
 
   useEffect(() => {
     let active = true;
-    payments.getOrdersForReference('AMENITY_BOOKING', bookingId).then((rows) => {
+    payments.getOrdersForReference(referenceType, referenceId).then((rows) => {
       if (active) {
         setHistory([...rows].sort((a, b) => b.id - a.id));
         const open = rows.find((row) => openStatuses.includes(row.status));
@@ -54,7 +55,7 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
       if (active) setError('Could not load payment history. Try again before paying.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [bookingId]);
+  }, [referenceType, referenceId]);
 
   async function prepare() {
     if (!gateway || busy || !Number.isFinite(amount) || amount <= 0) return;
@@ -64,14 +65,14 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
     try {
       const rows = await loadHistory();
       if (rows.some((row) => paymentComplete.includes(row.status))) {
-        setNotice('A previous payment has already been captured. Refresh the booking status.');
+        setNotice('A previous payment has already been captured. Refresh the reservation status.');
         return;
       }
       const open = rows.filter((row) => openStatuses.includes(row.status));
       if (open.length > 1) throw new Error('Multiple unresolved payment attempts exist. Contact support before making another payment.');
       const existing = open[0];
       let selectedGateway = gateway;
-      let idempotencyKey = 'amenity-' + bookingId + '-after-' + (rows[0]?.id ?? 'first');
+      let idempotencyKey = (referenceType === 'AMENITY_BOOKING' ? 'amenity-' : 'event-registration-') + referenceId + '-after-' + (rows[0]?.id ?? 'first');
       if (existing) {
         if (!supportsHostedGateway(existing.gateway)) throw new Error('An existing payment uses another gateway. Complete it through that payment workflow.');
         selectedGateway = existing.gateway;
@@ -81,7 +82,7 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
         if (existing.status === 'EXPIRED') {
           const verified = await payments.verifyPayment(existing.id);
           if (paymentComplete.includes(verified.status)) {
-            setNotice('Payment was captured. Refresh the booking status.');
+            setNotice('Payment was captured. Refresh the reservation status.');
             await loadHistory();
             return;
           }
@@ -92,13 +93,13 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
       const prepared = await payments.createOrder({
         communityId,
         gateway: selectedGateway,
-        referenceType: 'AMENITY_BOOKING',
-        referenceId: bookingId,
+        referenceType,
+        referenceId,
         amount,
         idempotencyKey: idempotencyKey || undefined,
       });
-      if (prepared.referenceId !== bookingId || prepared.referenceType !== 'AMENITY_BOOKING') {
-        throw new Error('The payment order does not match this booking.');
+      if (prepared.referenceId !== referenceId || prepared.referenceType !== referenceType) {
+        throw new Error('The payment order does not match this reservation.');
       }
       setOrder(prepared);
       await loadHistory();
@@ -122,7 +123,7 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
   async function checkout() {
     if (!order || busy || !openStatuses.includes(order.status)) return;
     if (!supportsHostedGateway(order.gateway)) { setError('The backend returned an unsupported gateway.'); return; }
-    if (!window.confirm('Continue to ' + order.gateway + ' to pay ' + money(order.grossAmount) + ' for ' + bookingNumber + '?')) return;
+    if (!window.confirm('Continue to ' + order.gateway + ' to pay ' + money(order.grossAmount) + ' for ' + referenceLabel + '?')) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -160,11 +161,11 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
     (order.gateway === 'CASHFREE' ? Boolean(order.paymentSessionId) : Boolean(order.gatewayKeyId && order.gatewayOrderId));
 
   return <Card><CardContent className="space-y-4 p-5">
-    <PageHeader title={'Payment for ' + bookingNumber} description="Review the server-calculated amount before opening the payment gateway." actions={<Button variant="outline" disabled={busy} onClick={onClose}>Close</Button>} />
+    <PageHeader title={'Payment for ' + referenceLabel} description="Review the server-calculated amount before opening the payment gateway." actions={<Button variant="outline" disabled={busy} onClick={onClose}>Close</Button>} />
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {loading ? <Spinner label="Loading payment history" /> : <>
-      <p className="text-sm">Booking amount: <strong>{money(amount)}</strong></p>
+      <p className="text-sm">Reservation amount: <strong>{money(amount)}</strong></p>
       {history.length > 0 && <div className="space-y-2 rounded-lg border border-slate-200 p-3">
         <h3 className="font-semibold">Payment attempts</h3>
         {history.slice(0, 5).map((row) => <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -190,7 +191,7 @@ export default function BookingPaymentPanel({ bookingId, bookingNumber, amount, 
           <Button variant="outline" disabled={busy} onClick={() => void checkStatus()}>Check payment status</Button>
         </div>
       </>}
-      {captured && <Button variant="outline" disabled={busy} onClick={() => void checkStatus()}>Refresh booking payment status</Button>}
+      {captured && <Button variant="outline" disabled={busy} onClick={() => void checkStatus()}>Refresh reservation payment status</Button>}
     </>}
     <p className="text-xs text-slate-500">Payment confirmation comes from the backend. If checkout closes or remains pending, check its status before retrying.</p>
   </CardContent></Card>;
