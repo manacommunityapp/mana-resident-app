@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Button, Card, CardContent, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { Button, Card, CardContent, DateField, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { createCommunityFacilitiesApi, createUnifiedPaymentApi, type MarketplaceCheckoutOptions, type CommunityFacilitySummary, type PageResponse, type ResidentFacilityBooking } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 import FacilityAvailability from './FacilityAvailability';
@@ -118,13 +118,13 @@ export default function ResidentBookingsPage({ canBook = false, canViewSlots = f
 
   return <div className="space-y-5">
     <PageHeader title="My facility bookings" description="View bookings made with your Mana account in the active community." />
-    {error ? <Card><CardContent className="space-y-3 p-5"><p role="alert" className="text-sm text-red-700">{error}</p><Button size="sm" variant="outline" onClick={() => void refresh()}>Try again</Button></CardContent></Card> : null}
-    {notice ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p> : null}
+    {error ? <Card><CardContent className="space-y-3 p-5"><NotificationBanner variant="error">{error}</NotificationBanner><Button size="sm" variant="outline" onClick={() => void refresh()}>Try again</Button></CardContent></Card> : null}
+    {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
     {paymentBooking && checkoutOptions && communityId ? <ReferencePaymentPanel key={paymentBooking.id} referenceType="AMENITY_BOOKING" referenceId={paymentBooking.id} referenceLabel={paymentBooking.bookingNumber || '#' + paymentBooking.id} amount={Number(paymentBooking.totalAmount)} communityId={communityId} userId={userId} options={checkoutOptions} onClose={() => setPaymentBooking(null)} onPaid={() => { setPaymentBooking(null); setNotice('Payment confirmed by the backend. Refreshing booking status.'); void refresh(); }} /> : null}
     {canBook ? <Card><CardContent className="space-y-4 p-5"><h2 className="font-semibold">Request a facility booking</h2>
       <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onSubmit={(event) => void createBooking(event)}>
         <label className="space-y-1 text-sm">Facility<select required className="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3" value={resourceId} onChange={(event) => { setResourceId(event.target.value); setAcceptedTerms(false); setPayLater(false); }}><option value="">Select an available facility</option>{availableFacilities.map((facility) => <option key={facility.id} value={facility.id} disabled={facility.paymentRequired !== false && !(facility.paymentRequired === true && canPayOnline)}>{facility.name}{facility.paymentRequired === true ? canPayOnline ? ' · paid' : ' · payment unavailable' : facility.paymentRequired === false ? '' : ' · payment rules unavailable'}</option>)}</select></label>
-        <label className="space-y-1 text-sm">Date<Input type="date" required min={localDateInputValue()} value={bookingDate} onChange={(event) => setBookingDate(event.target.value)} /></label>
+        <DateField label="Date" required min={localDateInputValue()} value={bookingDate} onChange={(event) => setBookingDate(event.target.value)} />
         <label className="space-y-1 text-sm">Guests<Input type="number" min="1" max={selectedFacility?.capacity ?? undefined} required value={numberOfGuests} onChange={(event) => setNumberOfGuests(event.target.value)} />{selectedFacility?.capacity ? <span className="block text-xs text-slate-500">Capacity: {selectedFacility.capacity}</span> : null}</label>
         {canViewSlots && selectedFacility && bookingDate && bookingDate >= localDateInputValue() ? <FacilityAvailability key={resourceId + ':' + bookingDate} resourceId={resourceId} date={bookingDate} refreshVersion={availabilityVersion} disabled={creating} onSelect={(start, end) => { setStartTime(start); setEndTime(end); }} /> : null}
         <label className="space-y-1 text-sm">Start time<Input type="time" required value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
