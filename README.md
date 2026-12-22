@@ -7,6 +7,8 @@ Resident web portal foundation built with React, TypeScript, and Vite.
 - Shared cookie-based Mana sign-in, session restoration, community selection, and resident access checks.
 - Listing browse, search, category and price filters, sorting, listing details, wishlist, cart, coupon validation, and checkout. Search, category, price range, and sort are preserved in the URL.
 - Paginated buyer order history at `/marketplace/orders`.
+- Seller stores at `/marketplace/store/:sellerId` and the Stores directory at `/marketplace/stores`. The directory groups sellers from the latest 50 listings. Seller messaging is pending.
+- Marketplace browse preserves the zero-based `page` and optional `sellerId` filter in its URL alongside search, category, prices and sort. Applying filters resets pagination. Invalid page, seller, price and sort values are normalized before requests.
 - Legacy `/marketplace?tab=cart` and `/marketplace?tab=orders` links redirect to their extracted routes.
 - Home dashboard with upcoming events and facilities from the active community.
 - Community event directory at `/events` with free event registration and registration history; paid sign-up remains in the event payment workflow. Facility directory at `/facilities`.
@@ -21,6 +23,7 @@ Resident web portal foundation built with React, TypeScript, and Vite.
 | --- | --- | --- |
 | `/marketplace?tab=cart` | `/marketplace/cart` | Preserves unrelated query values and fragment |
 | `/marketplace?tab=orders` | `/marketplace/orders` | Preserves unrelated query values and fragment |
+| `/marketplace?tab=vendors` | `/marketplace/stores` | Preserves unrelated query values and fragment |
 
 Known but unextracted paths such as `/events/registration`, `/events/schedule`,
 `/amenity-access`, `/marketplace/sell`, `/marketplace/create`, and
