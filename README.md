@@ -44,3 +44,5 @@ The app depends on shared `@manacommunityapp/*` packages. Install and link those
 Existing confirmed event reservations with an initiated, positive fee can use the shared hosted checkout against the registration ID. Pending manual-payment reviews and specialised sub-activities remain with their existing workflows. New paid sign-up requires a separate reservation and payment lifecycle.
 
 Resident event, registration history, facilities, bookings and helpdesk routes require their community module and route permission before loading data. The overview requests only enabled modules. Event registration and new helpdesk requests additionally require their action permissions.
+
+Order history distinguishes failed reads from a successful empty list. Refresh and Retry keep the selected page and discard obsolete responses after navigating or retrying. Pagination is hidden while loading or after a failed request.
