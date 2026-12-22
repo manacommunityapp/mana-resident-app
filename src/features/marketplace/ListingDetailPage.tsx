@@ -10,8 +10,7 @@ function money(value: number) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
 }
 
-export default function ListingDetailPage() {
-  const { listingId } = useParams();
+function ListingDetails({ listingId }: { listingId: string }) {
   const navigate = useNavigate();
   const cart = useCart();
   const [item, setItem] = useState<MarketplaceListing | null>(null);
@@ -22,7 +21,7 @@ export default function ListingDetailPage() {
   useEffect(() => {
     let active = true;
     const id = Number(listingId);
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!/^\d+$/.test(listingId) || !Number.isSafeInteger(id) || id <= 0) {
       setError('Invalid listing link.');
       setLoading(false);
       return () => { active = false; };
@@ -87,4 +86,9 @@ export default function ListingDetailPage() {
       </div>
     </div>
   );
+}
+
+export default function ListingDetailPage() {
+  const { listingId = '' } = useParams();
+  return <ListingDetails key={listingId} listingId={listingId} />;
 }

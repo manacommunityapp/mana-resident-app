@@ -4,6 +4,7 @@ import { createMarketplaceApi, type MarketplaceCategory, type MarketplaceListing
 import { Button, Card, CardContent, EmptyState, FormField, Input, PageHeader, Select, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { useCart } from './CartContext';
+import { readMarketplaceSearch } from './search-state';
 
 const marketplace = createMarketplaceApi(api);
 const emptyPage: PageResponse<MarketplaceListing> = { content: [], totalElements: 0, totalPages: 0, number: 0, size: 12, empty: true };
@@ -22,7 +23,8 @@ export default function MarketplacePage() {
   const [minPrice, setMinPrice] = useState(params.get('minPrice') || '');
   const [maxPrice, setMaxPrice] = useState(params.get('maxPrice') || '');
   const [sort, setSort] = useState(params.get('sort') || 'newest');
-  const [page, setPage] = useState(0);
+  const listingSearch = readMarketplaceSearch(params);
+  const page = listingSearch.page;
   const [result, setResult] = useState(emptyPage);
   const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
   const [wishlistIds, setWishlistIds] = useState<Set<number>>(new Set());
@@ -35,7 +37,6 @@ export default function MarketplacePage() {
     setMinPrice(params.get('minPrice') || '');
     setMaxPrice(params.get('maxPrice') || '');
     setSort(params.get('sort') || 'newest');
-    setPage(0);
   }, [params, search]);
 
   useEffect(() => {
@@ -47,21 +48,9 @@ export default function MarketplacePage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    const categoryFilter = params.get('category') || '';
-    const minValue = params.get('minPrice') || '';
-    const maxValue = params.get('maxPrice') || '';
-    const sortValue = params.get('sort') || 'newest';
-    const min = Number(minValue);
-    const max = Number(maxValue);
-    Promise.all([marketplace.getListings({
-      search,
-      category: categoryFilter || undefined,
-      minPrice: minValue && Number.isFinite(min) ? min : undefined,
-      maxPrice: maxValue && Number.isFinite(max) ? max : undefined,
-      sort: sortValue as 'newest' | 'price_asc' | 'price_desc',
-      page,
-      size: 12,
-    }), marketplace.getWishlist()])
+    setError('');
+    setResult(emptyPage);
+    Promise.all([marketplace.getListings(readMarketplaceSearch(params)), marketplace.getWishlist()])
       .then(([listings, wishlist]) => {
         if (!active) return;
         setResult(listings);
@@ -75,8 +64,8 @@ export default function MarketplacePage() {
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPage(0);
     const next = new URLSearchParams(params);
+    next.delete('page');
     if (searchInput.trim()) next.set('q', searchInput.trim());
     else next.delete('q');
     if (category) next.set('category', category);
@@ -87,6 +76,13 @@ export default function MarketplacePage() {
     else next.delete('maxPrice');
     if (sort !== 'newest') next.set('sort', sort);
     else next.delete('sort');
+    setParams(next);
+  }
+
+  function changePage(nextPage: number) {
+    const next = new URLSearchParams(params);
+    if (nextPage > 0) next.set('page', String(nextPage));
+    else next.delete('page');
     setParams(next);
   }
 
@@ -138,9 +134,18 @@ export default function MarketplacePage() {
         </Select></FormField>
         <div className="flex items-end"><Button type="submit">Apply filters</Button></div>
       </form>
+      {listingSearch.sellerId ? <div className="flex items-center gap-3 text-sm">
+        <span>Showing listings from seller #{listingSearch.sellerId}</span>
+        <Button variant="outline" size="sm" onClick={() => {
+          const next = new URLSearchParams(params);
+          next.delete('sellerId');
+          next.delete('page');
+          setParams(next);
+        }}>Show all sellers</Button>
+      </div> : null}
       {cart.message ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{cart.message}</p> : null}
       {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-      {loading ? <div className="grid min-h-64 place-items-center"><Spinner label="Loading marketplace listings" /></div> : result.content.length === 0 ? (
+      {loading ? <div className="grid min-h-64 place-items-center"><Spinner label="Loading marketplace listings" /></div> : error && result.content.length === 0 ? null : result.content.length === 0 ? (
         <Card><CardContent className="p-6"><EmptyState title="No listings found" description="Try a different search or category." /></CardContent></Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -161,10 +166,10 @@ export default function MarketplacePage() {
           ))}
         </div>
       )}
-      {!loading && result.totalPages > 1 ? <div className="flex items-center justify-between">
-        <Button variant="outline" disabled={page <= 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</Button>
-        <span className="text-sm text-slate-500">Page {page + 1} of {result.totalPages}</span>
-        <Button variant="outline" disabled={page + 1 >= result.totalPages} onClick={() => setPage((value) => Math.min(result.totalPages - 1, value + 1))}>Next</Button>
+      {!loading && !error && (result.totalPages > 1 || page > 0) ? <div className="flex items-center justify-between">
+        <Button variant="outline" disabled={page <= 0} onClick={() => changePage(Math.max(0, page - 1))}>Previous</Button>
+        <span className="text-sm text-slate-500">Page {page + 1} of {Math.max(1, result.totalPages)}</span>
+        <Button variant="outline" disabled={page + 1 >= result.totalPages} onClick={() => changePage(Math.min(result.totalPages - 1, page + 1))}>Next</Button>
       </div> : null}
     </div>
   );
