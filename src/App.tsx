@@ -9,6 +9,7 @@ import { CartProvider } from './features/marketplace/CartContext';
 import CartPage from './features/marketplace/CartPage';
 import WishlistPage from './features/marketplace/WishlistPage';
 import MarketplacePage from './features/marketplace/MarketplacePage';
+import StoresPage from './features/marketplace/StoresPage';
 import StorePage from './features/marketplace/StorePage';
 import ListingDetailPage from './features/marketplace/ListingDetailPage';
 import OrdersPage from './features/marketplace/OrdersPage';
@@ -94,7 +95,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
   const navigate = useNavigate();
   const activeItemId = location.pathname.startsWith('/marketplace/orders')
     ? 'marketplace-orders'
-    : location.pathname.startsWith('/marketplace/cart')
+    : location.pathname.startsWith('/marketplace/stores')
+      ? 'marketplace-stores'
+      : location.pathname.startsWith('/marketplace/cart')
       ? 'marketplace-cart'
       : location.pathname.startsWith('/marketplace/wishlist')
       ? 'marketplace-wishlist'
@@ -135,6 +138,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
     { id: 'marketplace', title: 'Marketplace', items: [
       { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
+      { id: 'marketplace-stores', label: 'Stores', href: '/marketplace/stores' },
       { id: 'marketplace-wishlist', label: 'Wishlist', href: '/marketplace/wishlist' },
       { id: 'marketplace-cart', label: 'Shopping cart', href: '/marketplace/cart' },
       { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders' },
@@ -167,6 +171,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
+          <Route path="stores" element={<StoresPage />} />
           <Route path="store/:sellerId" element={<StorePage />} />
           <Route path="wishlist" element={<WishlistPage />} />
           <Route path="orders" element={<OrdersPage />} />
