@@ -9,6 +9,7 @@ import { CartProvider } from './features/marketplace/CartContext';
 import CartPage from './features/marketplace/CartPage';
 import WishlistPage from './features/marketplace/WishlistPage';
 import MarketplacePage from './features/marketplace/MarketplacePage';
+import StorePage from './features/marketplace/StorePage';
 import ListingDetailPage from './features/marketplace/ListingDetailPage';
 import OrdersPage from './features/marketplace/OrdersPage';
 import ResidentOverviewPage from './ResidentOverviewPage';
@@ -166,6 +167,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
+          <Route path="store/:sellerId" element={<StorePage />} />
           <Route path="wishlist" element={<WishlistPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="cart" element={<CartPage />} />
