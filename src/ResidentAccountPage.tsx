@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Badge, Button, Card, CardContent, EmptyState, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, ProfileSummary, Spinner } from '@manacommunityapp/ui-kit';
 import type { CommunityRoleContext, StoredUser } from '@manacommunityapp/api-sdk';
 import { createAuthApi } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
@@ -76,13 +76,13 @@ export default function ResidentAccountPage({ user }: { user: StoredUser }) {
 
   return <div className="space-y-5">
     <PageHeader title="My Mana" description="Your Mana account and the community workspaces linked to it." />
-    {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
+    {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
     <Card><CardContent className="space-y-4 p-5">
       <h2 className="font-semibold">Account details</h2>
+      <ProfileSummary name={user.fullName || user.name || 'Mana account'} secondary={user.communityName} status={<Badge variant="default">{user.status || 'Active session'}</Badge>} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div><dt className="text-xs text-slate-500">Email</dt><dd className="mt-1 text-sm">{user.email || '—'}</dd></div>
         <div><dt className="text-xs text-slate-500">Phone</dt><dd className="mt-1 text-sm">{user.phone || '—'}</dd></div>
-        <div><dt className="text-xs text-slate-500">Account status</dt><dd className="mt-1 text-sm">{user.status || 'Active session'}</dd></div>
         <div><dt className="text-xs text-slate-500">Roles</dt><dd className="mt-1 flex flex-wrap gap-1">{roles.length ? roles.map((role) => <Badge key={role} variant="default">{role}</Badge>) : <span className="text-sm">—</span>}</dd></div>
       </div>
       <form className="grid gap-3 border-t pt-4 sm:grid-cols-2" onSubmit={(event) => void saveProfile(event)}>
@@ -92,8 +92,8 @@ export default function ResidentAccountPage({ user }: { user: StoredUser }) {
         <label className="space-y-1 text-sm">Flat or unit<Input maxLength={80} value={profile.flatNo} onChange={(event) => setProfile((current) => ({ ...current, flatNo: event.target.value }))} /></label>
         <label className="space-y-1 text-sm">Block<Input maxLength={80} value={profile.block} onChange={(event) => setProfile((current) => ({ ...current, block: event.target.value }))} /></label>
         <label className="space-y-1 text-sm sm:col-span-2">Bio<textarea maxLength={1000} rows={3} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" value={profile.bio} onChange={(event) => setProfile((current) => ({ ...current, bio: event.target.value }))} /></label>
-        {profileError ? <p role="alert" className="text-sm text-red-700 sm:col-span-2">{profileError}</p> : null}
-        {profileNotice ? <p role="status" className="text-sm text-emerald-700 sm:col-span-2">{profileNotice}</p> : null}
+        {profileError ? <NotificationBanner variant="error" className="sm:col-span-2">{profileError}</NotificationBanner> : null}
+        {profileNotice ? <NotificationBanner variant="success" className="sm:col-span-2">{profileNotice}</NotificationBanner> : null}
         <div className="sm:col-span-2"><Button type="submit" disabled={profileSaving}>{profileSaving ? 'Saving…' : 'Save profile'}</Button></div>
       </form>
     </CardContent></Card>
