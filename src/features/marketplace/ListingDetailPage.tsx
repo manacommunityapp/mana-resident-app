@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { createMarketplaceApi, type MarketplaceListing } from '@manacommunityapp/api-sdk';
 import { Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
@@ -64,7 +64,7 @@ export default function ListingDetailPage() {
           {item.imageUrls.length > 1 ? <div className="grid grid-cols-4 gap-2 p-3">{item.imageUrls.slice(1, 5).map((url) => <img key={url} src={url} alt="" className="h-20 w-full rounded-md object-cover" />)}</div> : null}
         </Card>
         <Card><CardContent className="space-y-4 p-6">
-          <p className="text-xs uppercase tracking-wide text-slate-500">{item.category} · {item.seller.fullName}</p>
+          <p className="text-xs uppercase tracking-wide text-slate-500">{item.category} · {item.seller.id > 0 ? <Link className="text-emerald-700 hover:underline" to={'/marketplace/store/' + item.seller.id}>{item.seller.fullName}</Link> : item.seller.fullName}</p>
           <PageHeader title={item.title} description={item.description || 'No description provided.'} />
           <p className="text-2xl font-bold">{money(item.price)} <span className="text-base font-normal text-slate-500">/ {item.priceUnit}</span></p>
           <p className="text-sm text-slate-500">Condition: {item.condition || 'Not specified'} · Location: {item.location || 'Community'}</p>
