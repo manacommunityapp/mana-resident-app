@@ -314,7 +314,7 @@ export default function App() {
     portal="resident"
     subject={subject}
     fallback={<main className="grid min-h-screen place-items-center"><Spinner label="Verifying resident workspace access" /></main>}
-    denied={(decision) => <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="p-6"><PageHeader title="Resident workspace unavailable" description={decision.message} /></CardContent></Card></main>}
+    denied={(decision) => <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="space-y-4 p-6"><PageHeader title="Resident workspace unavailable" description={decision.message} /><Button variant="outline" onClick={() => void handleLogout()} disabled={busy}>Sign out</Button></CardContent></Card></main>}
   >
     <BrowserRouter><ResidentWorkspace key={user.userId + ':' + user.communityId} user={user} onLogout={() => void handleLogout()} busy={busy} /></BrowserRouter>
   </PortalAccessProvider>;
