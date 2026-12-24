@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
-import { createCommunityEventsApi, createCommunityFacilitiesApi, type CommunityEventSummary, type CommunityFacilitySummary } from '@manacommunityapp/api-sdk';
+import { createCommunityEventsApi, createCommunityFacilitiesApi, createUnifiedPaymentApi, type CommunityEventSummary, type CommunityFacilitySummary } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 import { liveStreams, type LiveStreamSummary } from './lib/liveStreams';
 
 const eventsApi = createCommunityEventsApi(api);
 const facilitiesApi = createCommunityFacilitiesApi(api);
+const paymentsApi = createUnifiedPaymentApi(api);
 type DirectoryKind = 'events' | 'facilities';
 
-export default function ResidentCommunityPage({ kind, canRegister = false }: { kind: DirectoryKind; canRegister?: boolean }) {
+export default function ResidentCommunityPage({ kind, canRegister = false, communityId }: { kind: DirectoryKind; canRegister?: boolean; communityId?: number }) {
   const [events, setEvents] = useState<CommunityEventSummary[]>([]);
   const [live, setLive] = useState<LiveStreamSummary[]>([]);
   const [registeredIds, setRegisteredIds] = useState<Set<number>>(new Set());
@@ -48,6 +49,26 @@ export default function ResidentCommunityPage({ kind, canRegister = false }: { k
     finally { setBusyId(null); }
   }
 
+  async function registerPaid(event: CommunityEventSummary, amount: number) {
+    if (!canRegister || busyId !== null || !communityId) return;
+    setBusyId(event.id); setError(''); setNotice('');
+    try {
+      const order = await paymentsApi.createOrder({
+        communityId,
+        gateway: 'RAZORPAY',
+        referenceType: 'EVENT_REGISTRATION',
+        referenceId: event.id,
+        amount,
+        currency: 'INR',
+      });
+      setNotice(`Payment order ${order.receiptNumber || '#' + order.id} initiated for ${event.title} (${order.status}).`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not initiate paid event checkout.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   function isFreeEvent(event: CommunityEventSummary) {
     const priced = event as CommunityEventSummary & { priceType?: string; price?: number | null };
     if (priced.priceType?.toUpperCase() === 'PAID') return false;
@@ -76,7 +97,7 @@ export default function ResidentCommunityPage({ kind, canRegister = false }: { k
         <p className="text-sm text-slate-600">{event.location || event.venue || event.category || event.type || 'Community event'}</p>
         {event.status ? <p className="text-xs uppercase tracking-wide text-slate-500">{event.status}</p> : null}
         <p className="text-sm text-slate-600">{paid ? (Number(details.price) > 0 ? `Paid event · ₹${Number(details.price).toLocaleString()}` : 'Paid event') : free ? 'Free event' : 'Pricing unavailable'}</p>
-        {registered ? <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">You are registered</p> : free ? canRegister ? <Button size="sm" disabled={busyId !== null || full} onClick={() => void register(event)}>{busyId === event.id ? 'Registering…' : full ? 'Event full' : 'Register'}</Button> : <p className="text-xs text-slate-500">Registration permission required.</p> : <p className="text-xs text-slate-500">{paid ? 'Paid sign-up requires the event reservation workflow.' : 'Registration is unavailable until the event pricing is confirmed.'}</p>}
+        {registered ? <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">You are registered</p> : free ? canRegister ? <Button size="sm" disabled={busyId !== null || full} onClick={() => void register(event)}>{busyId === event.id ? 'Registering…' : full ? 'Event full' : 'Register'}</Button> : <p className="text-xs text-slate-500">Registration permission required.</p> : paid && Number(details.price ?? 0) > 0 && canRegister && communityId ? <Button size="sm" disabled={busyId !== null || full} onClick={() => void registerPaid(event, Number(details.price))}>{busyId === event.id ? 'Starting checkout…' : full ? 'Event full' : `Pay ₹${Number(details.price).toLocaleString()} & Register`}</Button> : <p className="text-xs text-slate-500">{paid ? 'Paid sign-up requires payment permissions.' : 'Registration is unavailable until the event pricing is confirmed.'}</p>}
       </CardContent></Card>;
     })}</div> : facilities.length === 0 ? <Card><CardContent className="p-5 text-sm text-slate-600">No facilities are listed for this community.</CardContent></Card> : <div className="grid gap-4 md:grid-cols-2">{facilities.map((facility) => <Card key={facility.id}><CardContent className="space-y-2 p-5"><div className="flex items-start justify-between gap-3"><h2 className="font-semibold">{facility.name}</h2><span className="text-xs text-slate-500">{facility.status || 'Listed'}</span></div><p className="text-sm text-slate-600">{facility.categoryName || facility.description || 'Community facility'}</p><p className="text-sm text-slate-500">{[facility.location, facility.building, facility.floor].filter(Boolean).join(' · ') || 'Location not specified'}</p>{facility.openTime || facility.closeTime ? <p className="text-sm text-slate-500">Hours: {facility.openTime || '—'}–{facility.closeTime || '—'}</p> : null}</CardContent></Card>)}</div>}
     {kind === 'events' ? <p className="text-xs text-slate-500">Free event registration is available here. Paid event registration remains in the event payment workflow.</p> : <p className="text-xs text-slate-500">Facility booking changes remain in the booking workflow.</p>}

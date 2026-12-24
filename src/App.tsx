@@ -21,6 +21,12 @@ import ResidentHelpdeskPage from './ResidentHelpdeskPage';
 import ResidentActivitiesPage from './ResidentActivitiesPage';
 import ResidentAccountPage from './ResidentAccountPage';
 import ResidentAnalyticsPage from './ResidentAnalyticsPage';
+import ResidentWorkforcePage from './ResidentWorkforcePage';
+import ResidentSocialPage from './ResidentSocialPage';
+import ResidentNoticesPage from './ResidentNoticesPage';
+import ResidentFreshPage from './ResidentFreshPage';
+import ResidentSearchDiscoveryPage from './ResidentSearchDiscoveryPage';
+import ResidentKycPage from './ResidentKycPage';
 import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from './lib/legacy-routes';
 import './index.css';
 
@@ -113,10 +119,22 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
             ? 'bookings'
             : location.pathname === '/helpdesk'
               ? 'helpdesk'
+              : location.pathname === '/social'
+                ? 'social'
+              : location.pathname === '/notices'
+                ? 'notices'
+              : location.pathname === '/fresh'
+                ? 'fresh'
+              : location.pathname === '/discover'
+                ? 'discover'
+              : location.pathname === '/kyc'
+                ? 'kyc'
               : location.pathname === '/activities'
                 ? 'activities'
               : location.pathname === '/my-mana'
                 ? 'my-mana'
+              : location.pathname === '/workforce'
+                ? 'workforce'
               : (location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'))
                 ? 'analytics'
             : 'overview';
@@ -135,12 +153,16 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
   const navGroups = [
     { id: 'workspace', title: 'Workspace', items: [{ id: 'overview', label: 'Overview', href: '/' }] },
     { id: 'community', title: 'Community', items: [
+      { id: 'social', label: 'Social & Chat', href: '/social' },
+      { id: 'notices', label: 'Announcements', href: '/notices' },
+      { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
       { id: 'activities', label: 'My activities', href: '/activities', disabled: !canViewActivities },
       { id: 'facilities', label: 'Facilities', href: '/facilities', disabled: !canViewFacilities },
       { id: 'helpdesk', label: 'Helpdesk', href: '/helpdesk', disabled: !canViewHelpdesk },
     ] },
-    { id: 'marketplace', title: 'Marketplace', items: [
+    { id: 'marketplace', title: 'Marketplace & Fresh', items: [
+      { id: 'fresh', label: 'Mana Fresh', href: '/fresh' },
       { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
       { id: 'marketplace-stores', label: 'Stores', href: '/marketplace/stores' },
       { id: 'marketplace-wishlist', label: 'Wishlist', href: '/marketplace/wishlist' },
@@ -148,6 +170,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders' },
     ] },
     { id: 'account', title: 'Account and bookings', items: [
+      { id: 'kyc', label: 'KYC verification', href: '/kyc' },
+      { id: 'workforce', label: 'Jobs & Skill Passport', href: '/workforce' },
       { id: 'bookings', label: 'My bookings', href: '/bookings', disabled: !canViewBookings },
       { id: 'analytics', label: 'My analytics', href: '/analytics' },
       { id: 'my-mana', label: 'My Mana', href: '/my-mana' },
@@ -168,7 +192,12 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
           <Route key={path} path={path} element={<LegacyRouteUnavailable />} />
         ))}
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
-        <Route path="/events" element={canViewEvents ? <ResidentCommunityPage kind="events" canRegister={canRegister} /> : <FeatureUnavailable title="Events" />} />
+        <Route path="/social" element={<ResidentSocialPage />} />
+        <Route path="/notices" element={<ResidentNoticesPage />} />
+        <Route path="/fresh" element={<ResidentFreshPage />} />
+        <Route path="/discover" element={<ResidentSearchDiscoveryPage />} />
+        <Route path="/kyc" element={<ResidentKycPage communityId={user.communityId} />} />
+        <Route path="/events" element={canViewEvents ? <ResidentCommunityPage kind="events" canRegister={canRegister} communityId={user.communityId} /> : <FeatureUnavailable title="Events" />} />
         <Route path="/events/live/:eventId" element={canViewEvents ? <EventLiveStreamPage /> : <FeatureUnavailable title="Events" />} />
         <Route path="/facilities" element={canViewFacilities ? <ResidentCommunityPage kind="facilities" /> : <FeatureUnavailable title="Facilities" />} />
         <Route path="/bookings" element={canViewBookings ? <ResidentBookingsPage userId={user.userId} communityId={user.communityId} canViewSlots={canViewBookings} canBook={canBook} /> : <FeatureUnavailable title="Bookings" />} />
@@ -178,6 +207,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/analytics/:module" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/analytics/:module/:page" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
+        <Route path="/workforce" element={<ResidentWorkforcePage />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
           <Route path="stores" element={<StoresPage />} />
