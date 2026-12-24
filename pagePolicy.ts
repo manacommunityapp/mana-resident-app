@@ -4,6 +4,7 @@ export const extraSources: Record<string, string[]> = {
   'frame-src': [
     'https://sdk.cashfree.com', 'https://api.cashfree.com', 'https://payments.cashfree.com', 'https://sandbox.cashfree.com',
     'https://checkout.razorpay.com', 'https://api.razorpay.com',
+    'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://player.twitch.tv',
   ],
   'form-action': ['https://api.cashfree.com', 'https://sandbox.cashfree.com'],
 };

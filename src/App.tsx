@@ -15,6 +15,7 @@ import ListingDetailPage from './features/marketplace/ListingDetailPage';
 import OrdersPage from './features/marketplace/OrdersPage';
 import ResidentOverviewPage from './ResidentOverviewPage';
 import ResidentCommunityPage from './ResidentCommunityPage';
+import EventLiveStreamPage from './EventLiveStreamPage';
 import ResidentBookingsPage from './ResidentBookingsPage';
 import ResidentHelpdeskPage from './ResidentHelpdeskPage';
 import ResidentActivitiesPage from './ResidentActivitiesPage';
@@ -103,7 +104,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       ? 'marketplace-wishlist'
       : location.pathname.startsWith('/marketplace')
         ? 'marketplace-browse'
-        : location.pathname === '/events'
+        : location.pathname === '/events' || location.pathname.startsWith('/events/live/')
           ? 'events'
           : location.pathname === '/facilities'
             ? 'facilities'
@@ -164,6 +165,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         ))}
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
         <Route path="/events" element={canViewEvents ? <ResidentCommunityPage kind="events" canRegister={canRegister} /> : <FeatureUnavailable title="Events" />} />
+        <Route path="/events/live/:eventId" element={canViewEvents ? <EventLiveStreamPage /> : <FeatureUnavailable title="Events" />} />
         <Route path="/facilities" element={canViewFacilities ? <ResidentCommunityPage kind="facilities" /> : <FeatureUnavailable title="Facilities" />} />
         <Route path="/bookings" element={canViewBookings ? <ResidentBookingsPage userId={user.userId} communityId={user.communityId} canViewSlots={canViewBookings} canBook={canBook} /> : <FeatureUnavailable title="Bookings" />} />
         <Route path="/helpdesk" element={canViewHelpdesk ? <ResidentHelpdeskPage canCreate={canCreateTicket} /> : <FeatureUnavailable title="Helpdesk" />} />

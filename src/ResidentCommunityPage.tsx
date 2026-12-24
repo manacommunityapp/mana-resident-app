@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { createCommunityEventsApi, createCommunityFacilitiesApi, type CommunityEventSummary, type CommunityFacilitySummary } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
+import { liveStreams, type LiveStreamSummary } from './lib/liveStreams';
 
 const eventsApi = createCommunityEventsApi(api);
 const facilitiesApi = createCommunityFacilitiesApi(api);
@@ -9,6 +11,7 @@ type DirectoryKind = 'events' | 'facilities';
 
 export default function ResidentCommunityPage({ kind, canRegister = false }: { kind: DirectoryKind; canRegister?: boolean }) {
   const [events, setEvents] = useState<CommunityEventSummary[]>([]);
+  const [live, setLive] = useState<LiveStreamSummary[]>([]);
   const [registeredIds, setRegisteredIds] = useState<Set<number>>(new Set());
   const [facilities, setFacilities] = useState<CommunityFacilitySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +22,8 @@ export default function ResidentCommunityPage({ kind, canRegister = false }: { k
     setLoading(true); setError('');
     try {
       if (kind === 'events') {
+        // The event list must still open if the live list cannot be read.
+        liveStreams.liveNow('event').then(setLive, () => setLive([]));
         const [upcoming, registrations] = await Promise.all([eventsApi.getUpcomingEvents(), eventsApi.getMyRegistrations()]);
         setEvents(upcoming);
         setRegisteredIds(new Set(registrations.filter((registration) => registration.status !== 'CANCELLED').map((registration) => {
@@ -53,6 +58,12 @@ export default function ResidentCommunityPage({ kind, canRegister = false }: { k
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3"><PageHeader title={kind === 'events' ? 'Community events' : 'Community facilities'} description={kind === 'events' ? 'Upcoming events in your active community.' : 'Facilities available in your active community.'} /><Button size="sm" variant="outline" onClick={() => void refresh()} disabled={loading}>Refresh</Button></div>
     {error ? <Card><CardContent className="p-5"><p role="alert" className="text-sm text-red-700">{error}</p></CardContent></Card> : null}
+    {kind === 'events' && live.length > 0 ? <Card><CardContent className="space-y-3 p-5 pt-5">
+      <h2 className="font-semibold">Live now</h2>
+      <ul className="divide-y">{live.map((stream) => <li key={stream.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+        <span>{stream.title}</span><Link className="font-medium text-emerald-800 underline" to={`/events/live/${stream.id}`}>Watch<span className="sr-only"> {stream.title}</span></Link>
+      </li>)}</ul>
+    </CardContent></Card> : null}
     {notice ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p> : null}
     {loading ? <Card><CardContent className="grid min-h-36 place-items-center p-5"><Spinner label={`Loading community ${kind}`} /></CardContent></Card> : kind === 'events' ? events.length === 0 ? <Card><CardContent className="p-5 text-sm text-slate-600">There are no upcoming events at this time.</CardContent></Card> : <div className="grid gap-4 md:grid-cols-2">{events.map((event) => {
       const details = event as CommunityEventSummary & { price?: number | null; priceType?: string };
