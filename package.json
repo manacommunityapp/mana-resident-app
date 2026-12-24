@@ -2,7 +2,7 @@
   "scripts": {
     "type-check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "test:routes": "node --experimental-strip-types --test tests/legacy-routes.test.ts tests/store-directory.test.ts tests/marketplace-search.test.ts",
+    "test:routes": "node --experimental-strip-types --test tests/legacy-routes.test.ts tests/store-directory.test.ts tests/marketplace-search.test.ts tests/page-policy.test.ts",
     "dev": "vite",
     "preview": "vite preview"
   },
