@@ -20,6 +20,7 @@ import ResidentBookingsPage from './ResidentBookingsPage';
 import ResidentHelpdeskPage from './ResidentHelpdeskPage';
 import ResidentActivitiesPage from './ResidentActivitiesPage';
 import ResidentAccountPage from './ResidentAccountPage';
+import ResidentAnalyticsPage from './ResidentAnalyticsPage';
 import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from './lib/legacy-routes';
 import './index.css';
 
@@ -116,6 +117,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'activities'
               : location.pathname === '/my-mana'
                 ? 'my-mana'
+              : (location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'))
+                ? 'analytics'
             : 'overview';
   const platformAdmin = hasAnyRole(user.role, user.roles, ['SUPER_ADMIN']);
   const eventModules = ['EVENTS', 'CALENDAR'];
@@ -146,6 +149,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
     { id: 'account', title: 'Account and bookings', items: [
       { id: 'bookings', label: 'My bookings', href: '/bookings', disabled: !canViewBookings },
+      { id: 'analytics', label: 'My analytics', href: '/analytics' },
       { id: 'my-mana', label: 'My Mana', href: '/my-mana' },
     ] },
   ];
@@ -170,6 +174,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/bookings" element={canViewBookings ? <ResidentBookingsPage userId={user.userId} communityId={user.communityId} canViewSlots={canViewBookings} canBook={canBook} /> : <FeatureUnavailable title="Bookings" />} />
         <Route path="/helpdesk" element={canViewHelpdesk ? <ResidentHelpdeskPage canCreate={canCreateTicket} /> : <FeatureUnavailable title="Helpdesk" />} />
         <Route path="/activities" element={canViewActivities ? <ResidentActivitiesPage key={user.communityId} communityId={user.communityId} userId={user.userId} /> : <FeatureUnavailable title="My activities" />} />
+        <Route path="/analytics" element={<ResidentAnalyticsPage key={user.communityId} />} />
+        <Route path="/analytics/:module" element={<ResidentAnalyticsPage key={user.communityId} />} />
+        <Route path="/analytics/:module/:page" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
