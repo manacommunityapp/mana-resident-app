@@ -28,6 +28,10 @@ import ResidentFreshPage from './ResidentFreshPage';
 import ResidentSearchDiscoveryPage from './ResidentSearchDiscoveryPage';
 import ResidentKycPage from './ResidentKycPage';
 import ResidentProcurementPage from './ResidentProcurementPage';
+import ResidentVerticalsPage from './ResidentVerticalsPage';
+import ResidentCirclesPage from './ResidentCirclesPage';
+import ResidentMoneyMobilityPage from './ResidentMoneyMobilityPage';
+import ResidentWellnessPage from './ResidentWellnessPage';
 import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from './lib/legacy-routes';
 import './index.css';
 
@@ -138,6 +142,14 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'workforce'
               : location.pathname === '/procurement'
                 ? 'procurement'
+              : location.pathname === '/jewellery' || location.pathname === '/interiors' || location.pathname === '/food' || location.pathname === '/pets' || location.pathname === '/vehicle-care'
+                ? 'verticals'
+              : location.pathname === '/kitty-party'
+                ? 'kitty-party'
+              : location.pathname === '/wallet' || location.pathname === '/mobility' || location.pathname === '/vouchers'
+                ? 'money-mobility'
+              : location.pathname === '/wellness'
+                ? 'wellness'
               : (location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'))
                 ? 'analytics'
             : 'overview';
@@ -167,6 +179,10 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     { id: 'marketplace', title: 'Marketplace & Fresh', items: [
       { id: 'fresh', label: 'Mana Fresh', href: '/fresh' },
       { id: 'procurement', label: 'BulkBuy & Suppliers', href: '/procurement' },
+      { id: 'verticals', label: 'Lifestyle & Verticals', href: '/jewellery' },
+      { id: 'kitty-party', label: 'Kitty & Circles', href: '/kitty-party' },
+      { id: 'money-mobility', label: 'Wallet & Mobility', href: '/wallet' },
+      { id: 'wellness', label: 'Wellness & Basket', href: '/wellness' },
       { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
       { id: 'marketplace-stores', label: 'Stores', href: '/marketplace/stores' },
       { id: 'marketplace-wishlist', label: 'Wishlist', href: '/marketplace/wishlist' },
@@ -213,6 +229,16 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
         <Route path="/workforce" element={<ResidentWorkforcePage />} />
         <Route path="/procurement" element={<ResidentProcurementPage />} />
+        <Route path="/jewellery" element={<ResidentVerticalsPage initialTab="jewellery" />} />
+        <Route path="/interiors" element={<ResidentVerticalsPage initialTab="interiors" />} />
+        <Route path="/food" element={<ResidentVerticalsPage initialTab="food" />} />
+        <Route path="/pets" element={<ResidentVerticalsPage initialTab="pets-vehicles" />} />
+        <Route path="/vehicle-care" element={<ResidentVerticalsPage initialTab="pets-vehicles" />} />
+        <Route path="/kitty-party" element={<ResidentCirclesPage />} />
+        <Route path="/wallet" element={<ResidentMoneyMobilityPage />} />
+        <Route path="/mobility" element={<ResidentMoneyMobilityPage />} />
+        <Route path="/vouchers" element={<ResidentMoneyMobilityPage />} />
+        <Route path="/wellness" element={<ResidentWellnessPage />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
           <Route path="stores" element={<StoresPage />} />
