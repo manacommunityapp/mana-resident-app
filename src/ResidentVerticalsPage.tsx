@@ -12,6 +12,7 @@ import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner
 import { api } from './lib/api';
 
 const eco = createEcosystemApi(api);
+const errorText = (cause: unknown) => (cause instanceof Error ? cause.message : 'Please try again.');
 type Tab = 'jewellery' | 'interiors' | 'food' | 'pets-vehicles';
 
 export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { initialTab?: Tab }) {
@@ -23,7 +24,9 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
   const [pets, setPets] = useState<PetSummary[]>([]);
   const [vehicles, setVehicles] = useState<VehicleCareSummary[]>([]);
   const [regNo, setRegNo] = useState('');
-  const [makeModel, setMakeModel] = useState('');
+  const [make, setMake] = useState('');
+  const [model, setModel] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -56,9 +59,13 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
 
   async function saveDesigner(id: number) {
     setBusy(true);
+    setNotice('');
+    setError('');
     try {
       await eco.saveInteriorDesigner(id);
       setNotice('Interior designer saved to your shortlist.');
+    } catch (cause) {
+      setError(`Could not save the designer. ${errorText(cause)}`);
     } finally {
       setBusy(false);
     }
@@ -66,9 +73,13 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
 
   async function subscribeMeal(planId: number) {
     setBusy(true);
+    setNotice('');
+    setError('');
     try {
       await eco.subscribeFoodPlan({ planId });
       setNotice('Meal plan subscription requested.');
+    } catch (cause) {
+      setError(`Could not subscribe to the plan. ${errorText(cause)}`);
     } finally {
       setBusy(false);
     }
@@ -76,14 +87,19 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
 
   async function registerVehicle(event: FormEvent) {
     event.preventDefault();
-    if (!regNo.trim()) return;
+    if (!regNo.trim() || !make.trim() || !model.trim()) return;
     setBusy(true);
+    setNotice('');
+    setError('');
     try {
-      await eco.addVehicle({ registrationNumber: regNo.trim(), makeModel: makeModel.trim() || undefined, vehicleType: 'CAR' });
+      await eco.addVehicle({ registrationNumber: regNo.trim(), make: make.trim(), model: model.trim() });
       setRegNo('');
-      setMakeModel('');
+      setMake('');
+      setModel('');
       setNotice('Vehicle added to Vehicle Care.');
       await load();
+    } catch (cause) {
+      setError(`Could not add the vehicle. ${errorText(cause)}`);
     } finally {
       setBusy(false);
     }
@@ -96,6 +112,7 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
         description="Explore verified community jewellers, interior designers, food subscriptions, pets, and vehicle care."
         actions={<Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>Refresh</Button>}
       />
+      {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
       {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
 
       <div className="flex flex-wrap gap-2">
@@ -169,8 +186,9 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
           <Card><CardContent className="space-y-3 p-5">
             <h2 className="font-semibold">My Vehicles ({vehicles.length})</h2>
             <form className="flex flex-wrap gap-2" onSubmit={registerVehicle}>
-              <Input required placeholder="Registration (e.g. TS09AB1234)" value={regNo} onChange={(e) => setRegNo(e.target.value)} />
-              <Input placeholder="Make & model" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} />
+              <Input required maxLength={20} placeholder="Registration (e.g. TS09AB1234)" value={regNo} onChange={(e) => setRegNo(e.target.value)} />
+              <Input required maxLength={50} placeholder="Make (e.g. Tata)" value={make} onChange={(e) => setMake(e.target.value)} />
+              <Input required maxLength={80} placeholder="Model (e.g. Nexon)" value={model} onChange={(e) => setModel(e.target.value)} />
               <Button size="sm" type="submit" disabled={busy}>Add vehicle</Button>
             </form>
             {vehicles.map((v) => (

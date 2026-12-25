@@ -5,7 +5,7 @@ import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner
 import { api } from './lib/api';
 
 const hubApi = createHubApi(api);
-type DiscoverMode = 'community' | 'public' | 'network';
+type DiscoverMode = 'community' | 'network';
 
 export default function ResidentSearchDiscoveryPage() {
   const [mode, setMode] = useState<DiscoverMode>('community');
@@ -26,9 +26,7 @@ export default function ResidentSearchDiscoveryPage() {
       if (mode === 'network') {
         setCommunities(await hubApi.getInterCommunityDirectory({ q: query.trim() || undefined }));
       } else if (query.trim()) {
-        const res = mode === 'community'
-          ? await hubApi.searchCommunity(query.trim())
-          : await hubApi.discoverPublic(query.trim());
+        const res = await hubApi.searchCommunity(query.trim());
         setResults(res.results ?? []);
         setFacets(res.facets ?? {});
       } else {
@@ -51,7 +49,6 @@ export default function ResidentSearchDiscoveryPage() {
 
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={mode === 'community' ? 'primary' : 'outline'} onClick={() => setMode('community')}>My community search</Button>
-        <Button size="sm" variant={mode === 'public' ? 'primary' : 'outline'} onClick={() => setMode('public')}>Cross-community public search</Button>
         <Button size="sm" variant={mode === 'network' ? 'primary' : 'outline'} onClick={() => setMode('network')}>Inter-community network directory</Button>
       </div>
 
@@ -97,7 +94,7 @@ export default function ResidentSearchDiscoveryPage() {
           </div>
         )
       ) : searched && results.length === 0 ? (
-        <EmptyState title="No matching results" description="Try another keyword or switch to cross-community discovery." />
+        <EmptyState title="No matching results" description="Try another keyword." />
       ) : (
         <div className="space-y-3">
           {results.map((item) => (
