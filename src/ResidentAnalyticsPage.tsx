@@ -76,7 +76,7 @@ export default function ResidentAnalyticsPage() {
     return (
       <AnalyticsHubIndexView
         title="My analytics"
-        description="Your society bills, payments, spending, budgets, and shared expenses"
+        description="Your society bills, payments, children's school progress, bookings, events, orders, and work attendance"
         modules={modules}
         loading={modulesLoading}
         error={modulesError}
