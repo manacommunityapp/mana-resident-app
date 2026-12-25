@@ -27,6 +27,7 @@ import ResidentNoticesPage from './ResidentNoticesPage';
 import ResidentFreshPage from './ResidentFreshPage';
 import ResidentSearchDiscoveryPage from './ResidentSearchDiscoveryPage';
 import ResidentKycPage from './ResidentKycPage';
+import ResidentProcurementPage from './ResidentProcurementPage';
 import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from './lib/legacy-routes';
 import './index.css';
 
@@ -135,6 +136,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'my-mana'
               : location.pathname === '/workforce'
                 ? 'workforce'
+              : location.pathname === '/procurement'
+                ? 'procurement'
               : (location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'))
                 ? 'analytics'
             : 'overview';
@@ -163,6 +166,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
     { id: 'marketplace', title: 'Marketplace & Fresh', items: [
       { id: 'fresh', label: 'Mana Fresh', href: '/fresh' },
+      { id: 'procurement', label: 'BulkBuy & Suppliers', href: '/procurement' },
       { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
       { id: 'marketplace-stores', label: 'Stores', href: '/marketplace/stores' },
       { id: 'marketplace-wishlist', label: 'Wishlist', href: '/marketplace/wishlist' },
@@ -208,6 +212,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/analytics/:module/:page" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
         <Route path="/workforce" element={<ResidentWorkforcePage />} />
+        <Route path="/procurement" element={<ResidentProcurementPage />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
           <Route path="stores" element={<StoresPage />} />
