@@ -40,6 +40,7 @@ import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAcce
 import ResidentPersonalFinancePage from './features/resident/ResidentPersonalFinancePage';
 import ResidentTravelHubPage from './features/resident/ResidentTravelHubPage';
 import ResidentHealthSafetyPage from './features/resident/ResidentHealthSafetyPage';
+import ResidentHealthHubPage from './ResidentHealthHubPage';
 import ResidentCommunityExtPage from './features/resident/ResidentCommunityExtPage';
 import { resolveResidentLegacyUrl } from './lib/legacy-routes';
 import './index.css';
@@ -154,6 +155,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'personal-finance'
               : location.pathname === '/travel'
                 ? 'travel-hub'
+              : location.pathname === '/health'
+                ? 'health-hub'
               : location.pathname === '/health-safety'
                 ? 'health-safety'
               : location.pathname === '/wallet' || location.pathname === '/mobility' || location.pathname === '/vouchers'
@@ -210,6 +213,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'money-mobility', label: 'Wallet & Mobility', href: '/wallet' },
       { id: 'personal-finance', label: 'Personal Finance & Gold', href: '/personal-finance' },
       { id: 'travel-hub', label: 'Travel, Carpool & Movies', href: '/travel' },
+      { id: 'health-hub', label: 'Health Hub & Biomarkers', href: '/health' },
       { id: 'health-safety', label: 'Doctors, Health & SOS', href: '/health-safety' },
       { id: 'wellness', label: 'Wellness & Basket', href: '/wellness' },
       { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
@@ -246,6 +250,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/community-hub" element={<ResidentCommunityExtPage initialTab="forum" />} />
         <Route path="/personal-finance" element={<ResidentPersonalFinancePage />} />
         <Route path="/travel" element={<ResidentTravelHubPage />} />
+        <Route path="/health" element={<ResidentHealthHubPage memberName={user.fullName || undefined} />} />
         <Route path="/health-safety" element={<ResidentHealthSafetyPage />} />
         <Route path="/group-buying" element={<ResidentMarketplaceExtPage initialTab="group-buying" />} />
         <Route path="/bazaar" element={<ResidentMarketplaceExtPage initialTab="bazaar" />} />
