@@ -27,6 +27,7 @@ import ResidentNoticesPage from './ResidentNoticesPage';
 import ResidentFreshPage from './ResidentFreshPage';
 import ResidentSearchDiscoveryPage from './ResidentSearchDiscoveryPage';
 import ResidentKycPage from './ResidentKycPage';
+import ResidentPropertyPage from './ResidentPropertyPage';
 import ResidentProcurementPage from './ResidentProcurementPage';
 import ResidentVerticalsPage from './ResidentVerticalsPage';
 import ResidentCirclesPage from './ResidentCirclesPage';
@@ -134,6 +135,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'discover'
               : location.pathname === '/kyc'
                 ? 'kyc'
+              : location.pathname === '/property'
+                ? 'property'
               : location.pathname === '/activities'
                 ? 'activities'
               : location.pathname === '/my-mana'
@@ -190,6 +193,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders' },
     ] },
     { id: 'account', title: 'Account and bookings', items: [
+      { id: 'property', label: 'My Property & NOCs', href: '/property' },
       { id: 'kyc', label: 'KYC verification', href: '/kyc' },
       { id: 'workforce', label: 'Jobs & Skill Passport', href: '/workforce' },
       { id: 'bookings', label: 'My bookings', href: '/bookings', disabled: !canViewBookings },
@@ -217,6 +221,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/fresh" element={<ResidentFreshPage />} />
         <Route path="/discover" element={<ResidentSearchDiscoveryPage />} />
         <Route path="/kyc" element={<ResidentKycPage communityId={user.communityId} />} />
+        <Route path="/property" element={<ResidentPropertyPage />} />
         <Route path="/events" element={canViewEvents ? <ResidentCommunityPage kind="events" canRegister={canRegister} communityId={user.communityId} /> : <FeatureUnavailable title="Events" />} />
         <Route path="/events/live/:eventId" element={canViewEvents ? <EventLiveStreamPage /> : <FeatureUnavailable title="Events" />} />
         <Route path="/facilities" element={canViewFacilities ? <ResidentCommunityPage kind="facilities" /> : <FeatureUnavailable title="Facilities" />} />
