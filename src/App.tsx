@@ -34,6 +34,7 @@ import ResidentVerticalsPage from './ResidentVerticalsPage';
 import ResidentCirclesPage from './ResidentCirclesPage';
 import ResidentMoneyMobilityPage from './ResidentMoneyMobilityPage';
 import ResidentWellnessPage from './ResidentWellnessPage';
+import ResidentAcademyPage from './ResidentAcademyPage';
 import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from './lib/legacy-routes';
 import './index.css';
 
@@ -156,12 +157,24 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'money-mobility'
               : location.pathname === '/wellness'
                 ? 'wellness'
+              : location.pathname.startsWith('/academy')
+                ? 'academy'
               : (location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'))
                 ? 'analytics'
             : 'overview';
   const platformAdmin = hasAnyRole(user.role, user.roles, ['SUPER_ADMIN']);
   const eventModules = ['EVENTS', 'CALENDAR'];
   const bookingModules = ['BOOKINGS', 'AMENITY_MGMT', 'FACILITIES'];
+  const canViewAcademy = evaluatePortalAccess('resident', user, {
+    portal: 'resident',
+    description: 'Community Academy',
+    requireCommunity: true,
+    anyModules: ['ACADEMY', 'LEARNING'],
+    allowAnyAuthenticated: true,
+    anyRoles: ['SUPER_ADMIN'],
+    allowSuperAdmin: false,
+    allowSuperAdminWithoutCommunity: true,
+  }).allowed;
   const canViewEvents = featureAllowed(user, eventModules, ['View Events', 'View Event Dashboard', 'View Event Admin Dashboard', 'View Event User Dashboard', 'View Event Schedule']);
   const canRegister = canViewEvents && (platformAdmin || (user.permissions?.includes('Register Event') ?? false));
   const canViewActivities = featureAllowed(user, eventModules, ['View Events', 'View Event Registration', 'View Event Registrations', 'Register Event']);
@@ -178,6 +191,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'notices', label: 'Announcements', href: '/notices' },
       { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
+      { id: 'academy', label: 'Community Academy', href: '/academy', disabled: !canViewAcademy },
       { id: 'activities', label: 'My activities', href: '/activities', disabled: !canViewActivities },
       { id: 'facilities', label: 'Facilities', href: '/facilities', disabled: !canViewFacilities },
       { id: 'helpdesk', label: 'Helpdesk', href: '/helpdesk', disabled: !canViewHelpdesk },
@@ -249,6 +263,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/mobility" element={<ResidentMoneyMobilityPage />} />
         <Route path="/vouchers" element={<ResidentMoneyMobilityPage />} />
         <Route path="/wellness" element={<ResidentWellnessPage />} />
+        <Route path="/academy" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
+        <Route path="/academy/my-learning" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
+        <Route path="/academy/teaching" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
           <Route path="stores" element={<StoresPage />} />

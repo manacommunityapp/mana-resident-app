@@ -59,9 +59,9 @@ export default function ResidentWellnessPage() {
       {loading ? <Spinner label="Loading wellness plans" /> : (
         <div className="grid gap-4 md:grid-cols-2">
           {plans.map((p) => (
-            <Card key={p.id}><CardContent className="flex items-center justify-between p-5">
-              <div><h3 className="font-semibold">{p.name}</h3><p className="text-sm text-slate-600">Every {p.intervalDays ?? 7} days</p></div>
-              <Badge variant="success">₹{p.price}</Badge>
+            <Card key={p.planType}><CardContent className="flex items-center justify-between p-5">
+              <div><h3 className="font-semibold">{p.displayName}</h3><p className="text-sm text-slate-600">{p.deliveriesPerMonth} deliveries/month</p></div>
+              <Badge variant="success">₹{p.pricePerMonth}/mo</Badge>
             </CardContent></Card>
           ))}
         </div>
