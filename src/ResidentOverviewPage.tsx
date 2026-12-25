@@ -40,6 +40,15 @@ export default function ResidentOverviewPage({ name, community, canViewEvents, c
       {canViewFacilities && <StatCard label="Available facilities" value={loading ? '…' : String(facilities.filter((item) => item.status?.toUpperCase() !== 'INACTIVE').length)} />}
     </div>
     <div className="grid gap-5 xl:grid-cols-2">
+      <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <div>
+          <h2 className="font-semibold">Mana Health Hub &amp; Biomarkers</h2>
+          <p className="mt-1 text-sm text-slate-600">Manage personal health records, lab report extraction, biomarker trends, medicines, sharing consents, and your AI Health Assistant.</p>
+        </div>
+        <Link className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800" to="/health">Open Health Hub</Link>
+      </CardContent></Card>
+    </div>
+    <div className="grid gap-5 xl:grid-cols-2">
       {canViewEvents && <Card><CardContent className="p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Upcoming events</h2><Link className="text-sm font-medium text-emerald-700" to="/events">All events</Link></div>{loading ? <Spinner label="Loading upcoming events" /> : eventError ? <p role="status" className="text-sm text-slate-600">{eventError}</p> : events.length === 0 ? <p className="text-sm text-slate-600">There are no upcoming events yet.</p> : <ul className="divide-y">{events.slice(0, 5).map((event) => <li className="py-3 first:pt-0 last:pb-0" key={event.id}><div className="flex items-start justify-between gap-3"><div><div className="font-medium">{event.title}</div><div className="mt-1 text-sm text-slate-600">{event.location || event.venue || event.category || 'Community event'}</div></div><time className="shrink-0 text-sm text-slate-500">{displayDate(event.startDate)}</time></div></li>)}</ul>}</CardContent></Card>}
       {canViewFacilities && <Card><CardContent className="p-5"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Community facilities</h2><Link className="text-sm font-medium text-emerald-700" to="/facilities">All facilities</Link></div>{loading ? <Spinner label="Loading community facilities" /> : facilityError ? <p role="status" className="text-sm text-slate-600">{facilityError}</p> : facilities.length === 0 ? <p className="text-sm text-slate-600">No facilities are listed for this community.</p> : <ul className="divide-y">{facilities.slice(0, 5).map((facility) => <li className="py-3 first:pt-0 last:pb-0" key={facility.id}><div className="flex items-start justify-between gap-3"><div><div className="font-medium">{facility.name}</div><div className="mt-1 text-sm text-slate-600">{facility.categoryName || facility.location || facility.building || 'Community facility'}</div></div><span className="text-xs text-slate-500">{facility.status || 'Available'}</span></div></li>)}</ul>}</CardContent></Card>}
     </div>

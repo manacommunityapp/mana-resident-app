@@ -11,6 +11,7 @@ import type {
   HealthAccessLogEntry,
   HealthAiMessage,
   HealthAiSession,
+  HealthCareJourneyItem,
   HealthFamilyMemberItem,
   HealthMedicalRecordItem,
   HealthOverview,
@@ -34,9 +35,9 @@ import {
 import { api } from './lib/api';
 
 const hi = createHealthIntelligenceApi(api);
-const ext = createPortalModulesApi(api);
+void createPortalModulesApi;
 
-type HubTab = 'overview' | 'records' | 'biomarkers' | 'medications' | 'ai' | 'privacy';
+type HubTab = 'overview' | 'records' | 'biomarkers' | 'medications' | 'care-family' | 'ai' | 'privacy';
 
 const CATEGORIES = [
   'ALL',
@@ -109,6 +110,19 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
   const [medications, setMedications] = useState<MedicationSupplement[]>([]);
   const [consents, setConsents] = useState<ConsentGrant[]>([]);
   const [accessLogs, setAccessLogs] = useState<HealthAccessLogEntry[]>([]);
+  const [careJourneys, setCareJourneys] = useState<HealthCareJourneyItem[]>([]);
+
+  // Manual record form
+  const [recType, setRecType] = useState<HealthMedicalRecordItem['recordType']>('PRESCRIPTION');
+  const [recTitle, setRecTitle] = useState('');
+  const [recDate, setRecDate] = useState(new Date().toISOString().slice(0, 10));
+  const [recNotes, setRecNotes] = useState('');
+
+  // Add family member form
+  const [famName, setFamName] = useState('');
+  const [famRel, setFamRel] = useState<'SPOUSE' | 'CHILD' | 'PARENT' | 'DEPENDENT'>('SPOUSE');
+  const [famDob, setFamDob] = useState('');
+  const [famBlood, setFamBlood] = useState('');
 
   // Report ingestion & verification state
   const [reportLabName, setReportLabName] = useState('');
@@ -160,7 +174,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
       const pid = targetPatientId || ov.patientId;
       setPatientId(pid);
 
-      const [fam, recs, exts, cat, obs, meds, grants, logs, sessions] = await Promise.allSettled([
+      const [fam, recs, exts, cat, obs, meds, grants, logs, sessions, journeys] = await Promise.allSettled([
         hi.listFamilyPatients(),
         hi.listRecords(pid),
         hi.listExtractions(pid),
@@ -170,6 +184,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
         hi.listConsents(pid),
         hi.getAccessLogs(),
         hi.listAiSessions(),
+        hi.listCareJourneys(),
       ]);
 
       if (fam.status === 'fulfilled') setFamily(fam.value);
@@ -198,6 +213,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
           setActiveSessionUuid(sessions.value[0].sessionUuid);
         }
       }
+      if (journeys.status === 'fulfilled') setCareJourneys(journeys.value);
     } catch (err) {
       setNotice({ variant: 'error', text: err instanceof Error ? err.message : 'Unable to load Health Intelligence.' });
     } finally {
@@ -462,6 +478,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
             ['records', 'My Health Records & Ingestion'],
             ['biomarkers', 'Health Metrics & Trends'],
             ['medications', 'Medicines & Supplements'],
+            ['care-family', 'Care Journey & Family'],
             ['ai', 'AI Health Assistant'],
             ['privacy', 'Privacy & Sharing'],
           ] as Array<[HubTab, string]>
@@ -545,6 +562,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
                       variant="outline"
                       onClick={() => {
                         if (step.actionType === 'AI_ASSISTANT') setTab('ai');
+                        else if (step.actionType === 'CARE_JOURNEY') setTab('care-family');
                         else setTab('records');
                       }}
                     >
@@ -642,6 +660,47 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader><CardTitle>Add Health Record Manually</CardTitle></CardHeader>
+            <CardContent>
+              <form
+                className="grid gap-3 sm:grid-cols-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!patientId || !recTitle.trim()) return;
+                  void runAction('Health record saved to vault.', async () => {
+                    await hi.addRecord({
+                      patientId,
+                      recordType: recType,
+                      title: recTitle.trim(),
+                      recordDate: recDate || undefined,
+                      clinicalNotes: recNotes.trim() || undefined,
+                    });
+                    setRecTitle('');
+                    setRecNotes('');
+                  });
+                }}
+              >
+                <select
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={recType}
+                  onChange={(e) => setRecType(e.target.value as HealthMedicalRecordItem['recordType'])}
+                >
+                  <option value="PRESCRIPTION">Prescription</option>
+                  <option value="LAB_REPORT">Lab Report</option>
+                  <option value="DISCHARGE_SUMMARY">Discharge Summary</option>
+                  <option value="VACCINATION">Vaccination</option>
+                  <option value="ALLERGY">Allergy</option>
+                  <option value="CONDITION">Condition</option>
+                </select>
+                <Input required placeholder="Record title (e.g. Cardiology Rx)" value={recTitle} onChange={(e) => setRecTitle(e.target.value)} />
+                <Input type="date" value={recDate} onChange={(e) => setRecDate(e.target.value)} />
+                <Input placeholder="Notes / Doctor name (optional)" value={recNotes} onChange={(e) => setRecNotes(e.target.value)} />
+                <Button type="submit" disabled={busy || !recTitle.trim()}>Save Record</Button>
+              </form>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader><CardTitle>My Health Records ({records.length})</CardTitle></CardHeader>
@@ -862,6 +921,85 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
                   </div>
                 ))
               )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {!loading && tab === 'care-family' && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card>
+            <CardHeader><CardTitle>Care Journeys ({careJourneys.length})</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              {careJourneys.length === 0 ? (
+                <EmptyState title="No active care journeys" description="Booked consultations and diagnostic follow-up timelines appear here." />
+              ) : (
+                careJourneys.map((cj) => (
+                  <div key={cj.careJourneyUuid} className="space-y-2 rounded-lg border p-3 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">Journey #{cj.id}</span>
+                      <Badge variant="success">{cj.currentStage.replace(/_/g, ' ')}</Badge>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {cj.steps.map((s) => (
+                        <Badge key={s.stage} variant={s.completed ? 'success' : 'default'}>
+                          {s.label}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Family Health Profiles ({family.length})</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <form
+                className="grid gap-2 sm:grid-cols-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!famName.trim()) return;
+                  void runAction('Family profile added.', async () => {
+                    await hi.addFamilyPatient({
+                      fullName: famName.trim(),
+                      relationship: famRel,
+                      dateOfBirth: famDob || undefined,
+                      bloodGroup: famBlood.trim() || undefined,
+                    });
+                    setFamName('');
+                    setFamDob('');
+                    setFamBlood('');
+                  });
+                }}
+              >
+                <Input required placeholder="Full name" value={famName} onChange={(e) => setFamName(e.target.value)} />
+                <select className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={famRel} onChange={(e) => setFamRel(e.target.value as 'SPOUSE' | 'CHILD' | 'PARENT' | 'DEPENDENT')}>
+                  <option value="SPOUSE">Spouse</option>
+                  <option value="CHILD">Child</option>
+                  <option value="PARENT">Parent</option>
+                  <option value="DEPENDENT">Dependent</option>
+                </select>
+                <Input type="date" value={famDob} onChange={(e) => setFamDob(e.target.value)} />
+                <Input placeholder="Blood group (optional)" value={famBlood} onChange={(e) => setFamBlood(e.target.value)} />
+                <Button type="submit" disabled={busy || !famName.trim()}>Add Family Profile</Button>
+              </form>
+              <div className="space-y-2">
+                {family.map((m) => (
+                  <div key={m.patientUuid} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
+                    <div>
+                      <p className="font-semibold">{m.fullName}</p>
+                      <p className="text-xs text-slate-500">
+                        {[m.relationship, m.dateOfBirth ? `DOB ${m.dateOfBirth}` : null, m.bloodGroup ? `Blood ${m.bloodGroup}` : null].filter(Boolean).join(' · ')}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => void loadWorkspace(m.patientUuid)}>
+                      Switch
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </div>
