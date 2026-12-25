@@ -154,7 +154,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'kitty-party'
               : location.pathname === '/wallet' || location.pathname === '/mobility' || location.pathname === '/vouchers'
                 ? 'money-mobility'
-              : location.pathname === '/wellness'
+              : location.pathname === '/wellness' || location.pathname === '/wellness-basket'
                 ? 'wellness'
               : (location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'))
                 ? 'analytics'
@@ -249,6 +249,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/mobility" element={<ResidentMoneyMobilityPage />} />
         <Route path="/vouchers" element={<ResidentMoneyMobilityPage />} />
         <Route path="/wellness" element={<ResidentWellnessPage />} />
+        <Route path="/wellness-basket" element={<ResidentWellnessPage />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
           <Route index element={<MarketplaceIndex />} />
           <Route path="stores" element={<StoresPage />} />
