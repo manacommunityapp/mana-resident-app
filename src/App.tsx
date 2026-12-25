@@ -35,6 +35,7 @@ import ResidentCirclesPage from './ResidentCirclesPage';
 import ResidentMoneyMobilityPage from './ResidentMoneyMobilityPage';
 import ResidentWellnessPage from './ResidentWellnessPage';
 import ResidentAcademyPage from './ResidentAcademyPage';
+import ResidentEducationPage from './ResidentEducationPage';
 import ResidentMarketplaceExtPage from './features/resident/ResidentMarketplaceExtPage';
 import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAccessPage';
 import ResidentPersonalFinancePage from './features/resident/ResidentPersonalFinancePage';
@@ -165,6 +166,10 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'wellness'
               : location.pathname.startsWith('/academy')
                 ? 'academy'
+              : location.pathname === '/school-bus'
+                ? 'school-bus'
+              : location.pathname.startsWith('/education')
+                ? 'education'
               : (location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'))
                 ? 'analytics'
             : 'overview';
@@ -199,6 +204,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'notices', label: 'Announcements', href: '/notices' },
       { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
+      { id: 'education', label: 'School & Parent Portal', href: '/education' },
+      { id: 'school-bus', label: 'School Bus', href: '/school-bus' },
       { id: 'academy', label: 'Community Academy', href: '/academy', disabled: !canViewAcademy },
       { id: 'activities', label: 'My activities', href: '/activities', disabled: !canViewActivities },
       { id: 'facilities', label: 'Facilities', href: '/facilities', disabled: !canViewFacilities },
@@ -286,6 +293,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/wellness" element={<ResidentWellnessPage />} />
         <Route path="/wellness-basket" element={<ResidentWellnessPage />} />
         <Route path="/academy" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
+        <Route path="/education" element={<ResidentEducationPage initialTab="parent" />} />
+        <Route path="/school-bus" element={<ResidentEducationPage initialTab="bus" />} />
         <Route path="/academy/my-learning" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
         <Route path="/academy/teaching" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
         <Route path="/marketplace" element={<MarketplaceRouteGate user={user} />}>
