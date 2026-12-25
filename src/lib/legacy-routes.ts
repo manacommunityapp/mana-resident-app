@@ -13,18 +13,7 @@ export function resolveResidentLegacyUrl(pathname: string, search = '', hash = '
 }
 
 /** Known legacy routes that must not be interpreted as Marketplace listing IDs. */
-export const unextractedMarketplacePaths = new Set([
-  'sell',
-  'create',
-  'my-listings',
-  'donations',
-  'group-orders',
-  'lost-found',
-]);
+export const unextractedMarketplacePaths = new Set<string>();
 
-/** Legacy URLs that need a distinct workflow before they can be redirected. */
-export const unextractedLegacyPaths = new Set([
-  '/events/registration',
-  '/events/schedule',
-  '/amenity-access',
-]);
+/** Legacy URLs that previously showed placeholders before extraction. */
+export const unextractedLegacyPaths = new Set<string>();

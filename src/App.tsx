@@ -35,7 +35,13 @@ import ResidentCirclesPage from './ResidentCirclesPage';
 import ResidentMoneyMobilityPage from './ResidentMoneyMobilityPage';
 import ResidentWellnessPage from './ResidentWellnessPage';
 import ResidentAcademyPage from './ResidentAcademyPage';
-import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from './lib/legacy-routes';
+import ResidentMarketplaceExtPage from './features/resident/ResidentMarketplaceExtPage';
+import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAccessPage';
+import ResidentPersonalFinancePage from './features/resident/ResidentPersonalFinancePage';
+import ResidentTravelHubPage from './features/resident/ResidentTravelHubPage';
+import ResidentHealthSafetyPage from './features/resident/ResidentHealthSafetyPage';
+import ResidentCommunityExtPage from './features/resident/ResidentCommunityExtPage';
+import { resolveResidentLegacyUrl } from './lib/legacy-routes';
 import './index.css';
 
 const auth = createAuthApi(api);
@@ -75,21 +81,6 @@ function MarketplaceIndex() {
   return <MarketplacePage />;
 }
 
-function LegacyRouteUnavailable() {
-  const location = useLocation();
-  return (
-    <Card>
-      <CardContent className="space-y-4 p-6">
-        <PageHeader
-          title="This workflow is not in Resident yet"
-          description={`The legacy link ${location.pathname} needs a separate workflow before it can move to this portal. Continue using the existing community app for now.`}
-        />
-        <Button variant="outline" onClick={() => window.history.back()}>Go back</Button>
-      </CardContent>
-    </Card>
-  );
-}
-
 function featureAllowed(user: StoredUser, modules: string[], permissions: string[]) {
   return evaluatePortalAccess('resident', user, {
     portal: 'resident',
@@ -117,10 +108,16 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       ? 'marketplace-cart'
       : location.pathname.startsWith('/marketplace/wishlist')
       ? 'marketplace-wishlist'
+      : location.pathname.startsWith('/marketplace/sell') || location.pathname.startsWith('/marketplace/create') || location.pathname.startsWith('/marketplace/my-listings') || location.pathname.startsWith('/marketplace/donations') || location.pathname.startsWith('/marketplace/lost-found') || location.pathname.startsWith('/marketplace/group-orders') || location.pathname === '/group-buying' || location.pathname === '/bazaar'
+        ? 'marketplace-hub'
       : location.pathname.startsWith('/marketplace')
         ? 'marketplace-browse'
         : location.pathname === '/events' || location.pathname.startsWith('/events/live/')
           ? 'events'
+          : location.pathname === '/visitors' || location.pathname === '/amenity-access' || location.pathname === '/events/registration' || location.pathname === '/events/schedule'
+            ? 'visitors-access'
+          : location.pathname === '/community-hub'
+            ? 'community-hub'
           : location.pathname === '/facilities'
             ? 'facilities'
           : location.pathname === '/bookings'
@@ -153,6 +150,12 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'verticals'
               : location.pathname === '/kitty-party'
                 ? 'kitty-party'
+              : location.pathname === '/personal-finance'
+                ? 'personal-finance'
+              : location.pathname === '/travel'
+                ? 'travel-hub'
+              : location.pathname === '/health-safety'
+                ? 'health-safety'
               : location.pathname === '/wallet' || location.pathname === '/mobility' || location.pathname === '/vouchers'
                 ? 'money-mobility'
               : location.pathname === '/wellness' || location.pathname === '/wellness-basket'
@@ -188,6 +191,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     { id: 'workspace', title: 'Workspace', items: [{ id: 'overview', label: 'Overview', href: '/' }] },
     { id: 'community', title: 'Community', items: [
       { id: 'social', label: 'Social & Chat', href: '/social' },
+      { id: 'community-hub', label: 'Forums, Polls & Services', href: '/community-hub' },
+      { id: 'visitors-access', label: 'Visitors & Gate Passes', href: '/visitors' },
       { id: 'notices', label: 'Announcements', href: '/notices' },
       { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
@@ -198,10 +203,14 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
     { id: 'marketplace', title: 'Marketplace & Fresh', items: [
       { id: 'fresh', label: 'Mana Fresh', href: '/fresh' },
+      { id: 'marketplace-hub', label: 'Group Buy, Bazaar & Sell', href: '/group-buying' },
       { id: 'procurement', label: 'BulkBuy & Suppliers', href: '/procurement' },
       { id: 'verticals', label: 'Lifestyle & Verticals', href: '/jewellery' },
       { id: 'kitty-party', label: 'Kitty & Circles', href: '/kitty-party' },
       { id: 'money-mobility', label: 'Wallet & Mobility', href: '/wallet' },
+      { id: 'personal-finance', label: 'Personal Finance & Gold', href: '/personal-finance' },
+      { id: 'travel-hub', label: 'Travel, Carpool & Movies', href: '/travel' },
+      { id: 'health-safety', label: 'Doctors, Health & SOS', href: '/health-safety' },
       { id: 'wellness', label: 'Wellness & Basket', href: '/wellness' },
       { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
       { id: 'marketplace-stores', label: 'Stores', href: '/marketplace/stores' },
@@ -230,9 +239,16 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       headerActions={<div className="flex items-center gap-3"><Badge variant="success">{user.communityName || 'Community #' + user.communityId}</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
     >
       <Routes>
-        {Array.from(unextractedLegacyPaths, (path) => (
-          <Route key={path} path={path} element={<LegacyRouteUnavailable />} />
-        ))}
+        <Route path="/visitors" element={<ResidentVisitorsAccessPage initialTab="visitors" />} />
+        <Route path="/events/registration" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
+        <Route path="/events/schedule" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
+        <Route path="/amenity-access" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
+        <Route path="/community-hub" element={<ResidentCommunityExtPage initialTab="forum" />} />
+        <Route path="/personal-finance" element={<ResidentPersonalFinancePage />} />
+        <Route path="/travel" element={<ResidentTravelHubPage />} />
+        <Route path="/health-safety" element={<ResidentHealthSafetyPage />} />
+        <Route path="/group-buying" element={<ResidentMarketplaceExtPage initialTab="group-buying" />} />
+        <Route path="/bazaar" element={<ResidentMarketplaceExtPage initialTab="bazaar" />} />
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
         <Route path="/social" element={<ResidentSocialPage />} />
         <Route path="/notices" element={<ResidentNoticesPage />} />
@@ -274,9 +290,12 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
           <Route path="wishlist" element={<WishlistPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="cart" element={<CartPage />} />
-          {Array.from(unextractedMarketplacePaths, (path) => (
-            <Route key={path} path={path} element={<LegacyRouteUnavailable />} />
-          ))}
+          <Route path="sell" element={<ResidentMarketplaceExtPage initialTab="sell" />} />
+          <Route path="create" element={<ResidentMarketplaceExtPage initialTab="sell" />} />
+          <Route path="my-listings" element={<ResidentMarketplaceExtPage initialTab="sell" />} />
+          <Route path="donations" element={<ResidentMarketplaceExtPage initialTab="donations" />} />
+          <Route path="lost-found" element={<ResidentMarketplaceExtPage initialTab="lost-found" />} />
+          <Route path="group-orders" element={<ResidentMarketplaceExtPage initialTab="group-buying" />} />
           <Route path=":listingId" element={<ListingDetailPage />} />
         </Route>
         <Route path="*" element={<Card><CardContent className="p-6"><PageHeader title="Page not found" description="This route has not been extracted into the resident portal." /></CardContent></Card>} />
