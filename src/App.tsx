@@ -155,7 +155,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'kitty-party'
               : location.pathname === '/wallet' || location.pathname === '/mobility' || location.pathname === '/vouchers'
                 ? 'money-mobility'
-              : location.pathname === '/wellness'
+              : location.pathname === '/wellness' || location.pathname === '/wellness-basket'
                 ? 'wellness'
               : location.pathname.startsWith('/academy')
                 ? 'academy'
@@ -263,6 +263,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/mobility" element={<ResidentMoneyMobilityPage />} />
         <Route path="/vouchers" element={<ResidentMoneyMobilityPage />} />
         <Route path="/wellness" element={<ResidentWellnessPage />} />
+        <Route path="/wellness-basket" element={<ResidentWellnessPage />} />
         <Route path="/academy" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
         <Route path="/academy/my-learning" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
         <Route path="/academy/teaching" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
