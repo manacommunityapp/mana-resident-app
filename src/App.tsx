@@ -43,6 +43,9 @@ import ResidentTravelHubPage from './features/resident/ResidentTravelHubPage';
 import ResidentHealthSafetyPage from './features/resident/ResidentHealthSafetyPage';
 import ResidentHealthHubPage from './ResidentHealthHubPage';
 import ResidentCommunityExtPage from './features/resident/ResidentCommunityExtPage';
+import ResidentInsuranceHubPage from './features/resident/ResidentInsuranceHubPage';
+import ResidentPaymentsAiPage from './features/resident/ResidentPaymentsAiPage';
+import ResidentHouseholdDailyHelpPage from './features/resident/ResidentHouseholdDailyHelpPage';
 import { resolveResidentLegacyUrl } from './lib/legacy-routes';
 import './index.css';
 
@@ -162,6 +165,16 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'health-safety'
               : location.pathname === '/wallet' || location.pathname === '/mobility' || location.pathname === '/vouchers'
                 ? 'money-mobility'
+              : location.pathname === '/upi-payments'
+                ? 'upi-payments'
+              : location.pathname === '/ai-chat'
+                ? 'ai-chat'
+              : location.pathname === '/mkit'
+                ? 'mkit'
+              : location.pathname === '/insurance'
+                ? 'insurance'
+              : location.pathname === '/household' || location.pathname === '/daily-help'
+                ? 'household'
               : location.pathname === '/wellness' || location.pathname === '/wellness-basket'
                 ? 'wellness'
               : location.pathname.startsWith('/academy')
@@ -218,7 +231,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'verticals', label: 'Lifestyle & Verticals', href: '/jewellery' },
       { id: 'kitty-party', label: 'Kitty & Circles', href: '/kitty-party' },
       { id: 'money-mobility', label: 'Wallet & Mobility', href: '/wallet' },
+      { id: 'upi-payments', label: 'UPI Pay & History', href: '/upi-payments' },
       { id: 'personal-finance', label: 'Personal Finance & Gold', href: '/personal-finance' },
+      { id: 'insurance', label: 'Insurance Hub', href: '/insurance' },
       { id: 'travel-hub', label: 'Travel, Carpool & Movies', href: '/travel' },
       { id: 'health-hub', label: 'Health Hub & Biomarkers', href: '/health' },
       { id: 'health-safety', label: 'Doctors, Health & SOS', href: '/health-safety' },
@@ -231,6 +246,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
     { id: 'account', title: 'Account and bookings', items: [
       { id: 'property', label: 'My Property & NOCs', href: '/property' },
+      { id: 'household', label: 'Household & Daily Help', href: '/household' },
+      { id: 'ai-chat', label: 'AI Concierge Chat', href: '/ai-chat' },
+      { id: 'mkit', label: 'mKit Calculators', href: '/mkit' },
       { id: 'resident-tools', label: 'Split Bills, EV & AI', href: '/resident-tools' },
       { id: 'kyc', label: 'KYC verification', href: '/kyc' },
       { id: 'workforce', label: 'Jobs & Skill Passport', href: '/workforce' },
@@ -255,6 +273,12 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/events/schedule" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
         <Route path="/amenity-access" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
         <Route path="/community-hub" element={<ResidentCommunityExtPage initialTab="forum" />} />
+        <Route path="/insurance" element={<ResidentInsuranceHubPage />} />
+        <Route path="/upi-payments" element={<ResidentPaymentsAiPage initialTab="upi" />} />
+        <Route path="/ai-chat" element={<ResidentPaymentsAiPage initialTab="ai-chat" />} />
+        <Route path="/mkit" element={<ResidentPaymentsAiPage initialTab="mkit" />} />
+        <Route path="/household" element={<ResidentHouseholdDailyHelpPage initialTab="unit-vehicles" />} />
+        <Route path="/daily-help" element={<ResidentHouseholdDailyHelpPage initialTab="daily-help" />} />
         <Route path="/personal-finance" element={<ResidentPersonalFinancePage />} />
         <Route path="/travel" element={<ResidentTravelHubPage />} />
         <Route path="/health" element={<ResidentHealthHubPage memberName={user.fullName || undefined} />} />
