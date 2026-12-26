@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveResidentLegacyUrl, unextractedLegacyPaths, unextractedMarketplacePaths } from '../src/lib/legacy-routes.ts';
 
-test('keeps legacy event and amenity workflows explicit until their full behavior is extracted', () => {
+test('keeps legacy event and amenity routes out of the unextracted placeholder list now that they are extracted', () => {
   for (const path of ['/events/registration', '/events/schedule', '/amenity-access']) {
     assert.equal(resolveResidentLegacyUrl(path, '?community=7'), null);
-    assert.ok(unextractedLegacyPaths.has(path));
+    assert.equal(unextractedLegacyPaths.has(path), false);
   }
 });
 
@@ -20,6 +20,6 @@ test('maps supported Marketplace tab links and preserves unrelated query state',
 test('does not guess compatibility for unreviewed route families', () => {
   assert.equal(resolveResidentLegacyUrl('/guards'), null);
   assert.equal(resolveResidentLegacyUrl('/events/registration/42'), null);
-  assert.ok(unextractedMarketplacePaths.has('sell'));
-  assert.ok(unextractedMarketplacePaths.has('donations'));
+  assert.equal(unextractedMarketplacePaths.has('sell'), false);
+  assert.equal(unextractedMarketplacePaths.has('donations'), false);
 });
