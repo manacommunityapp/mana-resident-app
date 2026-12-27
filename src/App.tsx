@@ -20,6 +20,7 @@ import ResidentBookingsPage from './ResidentBookingsPage';
 import ResidentHelpdeskPage from './ResidentHelpdeskPage';
 import ResidentActivitiesPage from './ResidentActivitiesPage';
 import ResidentAccountPage from './ResidentAccountPage';
+import StandaloneMyManaHub from './StandaloneMyManaHub';
 import ResidentAnalyticsPage from './ResidentAnalyticsPage';
 import ResidentWorkforcePage from './ResidentWorkforcePage';
 import ResidentSocialPage from './ResidentSocialPage';
@@ -458,10 +459,7 @@ export default function App() {
   }
 
   if (session.status === 'unassigned') {
-    return <main className="mx-auto grid min-h-screen max-w-xl place-items-center p-6"><Card><CardContent className="space-y-4 p-6">
-      <PageHeader title="No community workspace found" description={'Signed in as ' + (session.user.fullName || session.user.email || session.user.userId) + '. Ask your community administrator to add this account, then try again.'} />
-      <Button variant="outline" onClick={handleLogout} disabled={busy}>Sign out</Button>
-    </CardContent></Card></main>;
+    return <StandaloneMyManaHub user={session.user} onLogout={() => void handleLogout()} busy={busy} />;
   }
 
   const user = session.user;

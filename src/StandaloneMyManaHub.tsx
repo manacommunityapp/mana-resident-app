@@ -1,0 +1,374 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import type { StoredUser } from '@manacommunityapp/api-sdk';
+import { api } from './lib/api';
+
+type Tab = 'explore' | 'invitations' | 'activity';
+
+interface PublicListing {
+  id: string;
+  communityId: number | null;
+  module: string;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  tags?: string[];
+}
+
+interface ExploreResponse {
+  results: PublicListing[];
+  total: number;
+  facets?: Record<string, number>;
+}
+
+interface CircleInvitation {
+  id: number;
+  circleId: number;
+  circleName?: string | null;
+  status: string;
+  expiresAt?: string | null;
+}
+
+interface CircleMembership {
+  circleId: number;
+  communityId: number;
+  name: string;
+  role: string;
+  isExternal: boolean;
+  status: string;
+}
+
+interface MembershipsResponse {
+  hasResidentialCommunity: boolean;
+  residentialCommunities: Array<{ id: number; name: string; role: string; status: string }>;
+  socialCircles: CircleMembership[];
+}
+
+interface ActivityResponse {
+  counts: { pendingInvitations: number; activeCircles: number; freshOrders: number };
+  pendingInvitations: CircleInvitation[];
+  freshOrders: Array<Record<string, unknown>>;
+}
+
+const EXPLORE_TYPES = ['', 'EVENT', 'SPORTS', 'MARKETPLACE', 'FRESH_PRODUCT', 'SERVICE'];
+
+export default function StandaloneMyManaHub({
+  user,
+  onLogout,
+  busy,
+  embedded = false,
+}: {
+  user: StoredUser;
+  onLogout?(): void;
+  busy?: boolean;
+  embedded?: boolean;
+}) {
+  const [tab, setTab] = useState<Tab>('explore');
+  const displayName = user.fullName || user.email || String(user.userId);
+
+  // Explore state
+  const [query, setQuery] = useState('');
+  const [city, setCity] = useState('');
+  const [area, setArea] = useState('');
+  const [moduleType, setModuleType] = useState('');
+  const [exploreLoading, setExploreLoading] = useState(false);
+  const [exploreError, setExploreError] = useState('');
+  const [exploreData, setExploreData] = useState<ExploreResponse>({ results: [], total: 0 });
+
+  // Invitations state
+  const [invitations, setInvitations] = useState<CircleInvitation[]>([]);
+  const [invLoading, setInvLoading] = useState(false);
+  const [invError, setInvError] = useState('');
+  const [invNotice, setInvNotice] = useState('');
+  const [inviteToken, setInviteToken] = useState('');
+  const [accepting, setAccepting] = useState(false);
+
+  // Activity & Memberships state
+  const [memberships, setMemberships] = useState<MembershipsResponse | null>(null);
+  const [activity, setActivity] = useState<ActivityResponse | null>(null);
+  const [actLoading, setActLoading] = useState(false);
+  const [actError, setActError] = useState('');
+
+  const runExplore = useCallback(async () => {
+    setExploreLoading(true);
+    setExploreError('');
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set('q', query.trim());
+      if (city.trim()) params.set('city', city.trim());
+      if (area.trim()) params.set('area', area.trim());
+      if (moduleType) params.set('type', moduleType);
+      const qs = params.toString();
+      const res = await api.get<ExploreResponse>(`/public/v1/explore${qs ? `?${qs}` : ''}`);
+      setExploreData({ results: res?.results ?? [], total: res?.total ?? 0, facets: res?.facets });
+    } catch (cause) {
+      setExploreError(cause instanceof Error ? cause.message : 'Could not load public discovery listings.');
+    } finally {
+      setExploreLoading(false);
+    }
+  }, [query, city, area, moduleType]);
+
+  const loadInvitations = useCallback(async () => {
+    setInvLoading(true);
+    setInvError('');
+    try {
+      const res = await api.get<CircleInvitation[]>('/v1/social/invitations');
+      setInvitations(Array.isArray(res) ? res : []);
+    } catch (cause) {
+      setInvError(cause instanceof Error ? cause.message : 'Could not load your invitations.');
+    } finally {
+      setInvLoading(false);
+    }
+  }, []);
+
+  const loadActivity = useCallback(async () => {
+    setActLoading(true);
+    setActError('');
+    try {
+      const [m, a] = await Promise.all([
+        api.get<MembershipsResponse>('/v1/me/memberships'),
+        api.get<ActivityResponse>('/v1/me/activity'),
+      ]);
+      setMemberships(m);
+      setActivity(a);
+    } catch (cause) {
+      setActError(cause instanceof Error ? cause.message : 'Could not load your memberships and activity.');
+    } finally {
+      setActLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'explore') void runExplore();
+    if (tab === 'invitations') void loadInvitations();
+    if (tab === 'activity') void loadActivity();
+  }, [tab, runExplore, loadInvitations, loadActivity]);
+
+  async function handleAcceptToken(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!inviteToken.trim()) return;
+    setAccepting(true);
+    setInvError('');
+    setInvNotice('');
+    try {
+      await api.post('/v1/social/invitations/accept', { inviteToken: inviteToken.trim() });
+      setInviteToken('');
+      setInvNotice('Invitation accepted! You now have access to that circle.');
+      await loadInvitations();
+    } catch (cause) {
+      setInvError(cause instanceof Error ? cause.message : 'Could not accept invitation.');
+    } finally {
+      setAccepting(false);
+    }
+  }
+
+  const content = (
+    <div className={embedded ? 'space-y-4' : 'mx-auto min-h-screen max-w-5xl space-y-6 p-6'}>
+      {!embedded && (
+        <Card>
+          <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <PageHeader
+              title="My Mana"
+              description={`Signed in as ${displayName}. Use public discovery, accept circle invitations, and track personal activity without a residential society.`}
+            />
+            {onLogout ? <Button variant="outline" onClick={onLogout} disabled={busy}>Sign out</Button> : null}
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="My Mana sections">
+        <Button size="sm" variant={tab === 'explore' ? 'primary' : 'outline'} onClick={() => setTab('explore')}>
+          Mana Explore
+        </Button>
+        <Button size="sm" variant={tab === 'invitations' ? 'primary' : 'outline'} onClick={() => setTab('invitations')}>
+          Invitations
+        </Button>
+        <Button size="sm" variant={tab === 'activity' ? 'primary' : 'outline'} onClick={() => setTab('activity')}>
+          My Activity &amp; Memberships
+        </Button>
+      </div>
+
+      {tab === 'explore' && (
+        <Card>
+          <CardContent className="space-y-4 p-5">
+            <form
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void runExplore();
+              }}
+            >
+              <Input placeholder="Search cricket, fresh, event..." value={query} onChange={(e) => setQuery(e.target.value)} />
+              <Input placeholder="City (e.g. Hyderabad)" value={city} onChange={(e) => setCity(e.target.value)} />
+              <Input placeholder="Area (e.g. Miyapur)" value={area} onChange={(e) => setArea(e.target.value)} />
+              <select
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                value={moduleType}
+                onChange={(e) => setModuleType(e.target.value)}
+              >
+                {EXPLORE_TYPES.map((t) => (
+                  <option key={t || 'ALL'} value={t}>{t ? t.replace('_', ' ') : 'All categories'}</option>
+                ))}
+              </select>
+              <Button type="submit" disabled={exploreLoading}>{exploreLoading ? 'Searching…' : 'Search'}</Button>
+            </form>
+
+            {exploreError ? <NotificationBanner variant="error">{exploreError}</NotificationBanner> : null}
+
+            {exploreLoading ? (
+              <div className="grid min-h-28 place-items-center"><Spinner label="Loading public listings" /></div>
+            ) : exploreData.results.length === 0 ? (
+              <EmptyState
+                title="No matching public listings"
+                description="Only publicly published activities, events, products, and services appear here. Try broadening your search or location."
+              />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {exploreData.results.map((item) => (
+                  <div key={item.id} className="rounded-lg border border-slate-200 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold text-slate-900">{item.title}</h3>
+                      <Badge variant="default">{item.module.replace('_', ' ')}</Badge>
+                    </div>
+                    {item.subtitle ? <p className="mt-1 text-xs text-slate-500">{item.subtitle}</p> : null}
+                    {item.description ? <p className="mt-2 line-clamp-2 text-sm text-slate-600">{item.description}</p> : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {tab === 'invitations' && (
+        <div className="space-y-4">
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div>
+                <h2 className="font-semibold">Accept an invitation code</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Have a Social Circle or Kitty Party invite token? Paste it below to verify your identity and join.
+                </p>
+              </div>
+              <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => void handleAcceptToken(event)}>
+                <Input
+                  placeholder="Paste invite token"
+                  value={inviteToken}
+                  onChange={(e) => setInviteToken(e.target.value)}
+                />
+                <Button type="submit" disabled={accepting || !inviteToken.trim()}>
+                  {accepting ? 'Accepting…' : 'Accept invitation'}
+                </Button>
+              </form>
+              {invError ? <NotificationBanner variant="error">{invError}</NotificationBanner> : null}
+              {invNotice ? <NotificationBanner variant="success">{invNotice}</NotificationBanner> : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">Pending invitations</h2>
+                <Button size="sm" variant="outline" onClick={() => void loadInvitations()} disabled={invLoading}>
+                  Refresh
+                </Button>
+              </div>
+              {invLoading ? (
+                <div className="grid min-h-24 place-items-center"><Spinner label="Loading invitations" /></div>
+              ) : invitations.length === 0 ? (
+                <EmptyState
+                  title="No pending invitations"
+                  description="Invitations sent to your verified email or phone number will show up here."
+                />
+              ) : (
+                <div className="divide-y rounded-lg border">
+                  {invitations.map((inv) => (
+                    <div key={inv.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="font-medium text-slate-900">{inv.circleName || `Circle #${inv.circleId}`}</p>
+                        <p className="text-xs text-slate-500">
+                          Status: {inv.status}{inv.expiresAt ? ` · Expires ${new Date(inv.expiresAt).toLocaleDateString()}` : ''}
+                        </p>
+                      </div>
+                      <Badge variant="default">Invite #{inv.id}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'activity' && (
+        <div className="space-y-4">
+          {actError ? <NotificationBanner variant="error">{actError}</NotificationBanner> : null}
+          {actLoading ? (
+            <div className="grid min-h-32 place-items-center"><Spinner label="Loading your activity" /></div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Active circles</p>
+                  <p className="mt-1 text-2xl font-semibold">{activity?.counts.activeCircles ?? 0}</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Pending invitations</p>
+                  <p className="mt-1 text-2xl font-semibold">{activity?.counts.pendingInvitations ?? 0}</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Fresh orders</p>
+                  <p className="mt-1 text-2xl font-semibold">{activity?.counts.freshOrders ?? 0}</p>
+                </CardContent></Card>
+              </div>
+
+              <Card>
+                <CardContent className="space-y-3 p-5">
+                  <h2 className="font-semibold">Social circle memberships</h2>
+                  {(memberships?.socialCircles ?? []).length === 0 ? (
+                    <EmptyState title="No circle memberships yet" description="Accept an invitation to join a Social Circle or Kitty Party." />
+                  ) : (
+                    <div className="divide-y rounded-lg border">
+                      {memberships!.socialCircles.map((c) => (
+                        <div key={`${c.circleId}:${c.communityId}`} className="flex items-center justify-between gap-2 p-4">
+                          <div>
+                            <p className="font-medium text-slate-900">{c.name}</p>
+                            <p className="text-xs text-slate-500">Role: {c.role}{c.isExternal ? ' · External member' : ''}</p>
+                          </div>
+                          <Badge variant="success">{c.status}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-3 p-5">
+                  <h2 className="font-semibold">Recent Fresh orders</h2>
+                  {(activity?.freshOrders ?? []).length === 0 ? (
+                    <EmptyState title="No Fresh orders yet" description="Orders placed to a serviceable area will appear here." />
+                  ) : (
+                    <div className="divide-y rounded-lg border">
+                      {activity!.freshOrders.map((o, idx) => (
+                        <div key={String(o.orderId ?? o.id ?? idx)} className="flex items-center justify-between gap-2 p-4">
+                          <p className="text-sm font-medium text-slate-900">Order #{String(o.orderNumber ?? o.orderId ?? o.id ?? idx + 1)}</p>
+                          <Badge variant="default">{String(o.status ?? 'RECORDED')}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </div>
+      )}
+
+      <p className="text-xs text-slate-500">
+        Residential society membership is optional. Directory, maintenance bills, gate history, notices, and voting unlock only after a verified society membership is approved.
+      </p>
+    </div>
+  );
+  return embedded ? content : <main>{content}</main>;
+}

@@ -3,6 +3,7 @@ import { Badge, Button, Card, CardContent, EmptyState, Input, MyAccessView, Noti
 import type { CommunityRoleContext, StoredUser } from '@manacommunityapp/api-sdk';
 import { createAuthApi, createMyAccessApi } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
+import StandaloneMyManaHub from './StandaloneMyManaHub';
 
 const auth = createAuthApi(api);
 const myAccess = createMyAccessApi(api);
@@ -111,6 +112,10 @@ export default function ResidentAccountPage({ user }: { user: StoredUser }) {
     <Card><CardContent className="space-y-4 p-5">
       <div><h2 className="font-semibold">Ask for a role</h2><p className="mt-1 text-sm text-slate-500">Need more access in this community? Its administrator decides, and you get a notification.</p></div>
       <MyAccessView key={user.communityId} client={myAccess} />
+    </CardContent></Card>
+    <Card><CardContent className="space-y-4 p-5">
+      <div><h2 className="font-semibold">Mana Explore, External Invitations &amp; Activity</h2><p className="mt-1 text-sm text-slate-500">Discover public activities across cities, accept invitations from other communities, and track personal orders.</p></div>
+      <StandaloneMyManaHub user={user} embedded />
     </CardContent></Card>
   </div>;
 }
