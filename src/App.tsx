@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigat
 import { type AccessSubject, evaluatePortalAccess, hasAnyRole, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
-import { AppShell, Badge, Button, Card, CardContent, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { AppShell, Badge, Button, Card, CardContent, Input, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import { CartProvider } from './features/marketplace/CartContext';
 import CartPage from './features/marketplace/CartPage';
@@ -262,12 +262,25 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
 
   return (
     <AppShell
-      brand={<span className="font-bold text-emerald-700">Mana</span>}
+      brand={<span className="font-bold tracking-tight text-white">Mana</span>}
       portalName="Resident"
+      sidebarVariant="brand"
       activeItemId={activeItemId}
       navGroups={navGroups}
       onNavigate={(item) => { if (item.href) navigate(item.href); }}
-      headerActions={<div className="flex items-center gap-3"><Badge variant="success">{user.communityName || 'Community #' + user.communityId}</Badge><Button variant="outline" size="sm" onClick={onLogout} disabled={busy}>Sign out</Button></div>}
+      headerActions={<Badge variant="success">{user.communityName || 'Community #' + user.communityId}</Badge>}
+      userMenu={
+        <UserProfileMenu
+          name={user.fullName || user.email || String(user.userId)}
+          email={user.email}
+          roleLabel={user.role || 'Resident'}
+          contextLabel={user.communityName || 'Community #' + user.communityId}
+          profileHref="/my-mana"
+          onProfileClick={() => navigate('/my-mana')}
+          onLogout={onLogout}
+          busy={busy}
+        />
+      }
     >
       <Routes>
         <Route path="/visitors" element={<ResidentVisitorsAccessPage initialTab="visitors" />} />
