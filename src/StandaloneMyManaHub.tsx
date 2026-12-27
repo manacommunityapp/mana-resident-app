@@ -3,7 +3,32 @@ import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner
 import type { StoredUser } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 
-type Tab = 'explore' | 'invitations' | 'activity';
+type Tab = 'explore' | 'invitations' | 'activity' | 'addresses';
+
+interface SavedAddress {
+  id: number;
+  label: string;
+  addressType: string;
+  addressLine1: string;
+  addressLine2?: string | null;
+  landmark?: string | null;
+  area?: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  isDefault: boolean;
+}
+
+const ADDRESS_TYPES = [
+  'INDEPENDENT_HOUSE',
+  'APARTMENT',
+  'VILLA',
+  'OFFICE',
+  'HOSTEL',
+  'SCHOOL_COLLEGE',
+  'BUSINESS',
+  'PICKUP',
+];
 
 interface PublicListing {
   id: string;
@@ -89,6 +114,23 @@ export default function StandaloneMyManaHub({
   const [actLoading, setActLoading] = useState(false);
   const [actError, setActError] = useState('');
 
+  // Saved Addresses state
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [addrLoading, setAddrLoading] = useState(false);
+  const [addrError, setAddrError] = useState('');
+  const [addrNotice, setAddrNotice] = useState('');
+  const [addrSaving, setAddrSaving] = useState(false);
+  const [newAddr, setNewAddr] = useState({
+    label: 'HOME',
+    addressType: 'INDEPENDENT_HOUSE',
+    addressLine1: '',
+    area: '',
+    city: '',
+    state: '',
+    pincode: '',
+    isDefault: true,
+  });
+
   const runExplore = useCallback(async () => {
     setExploreLoading(true);
     setExploreError('');
@@ -138,11 +180,80 @@ export default function StandaloneMyManaHub({
     }
   }, []);
 
+  const loadAddresses = useCallback(async () => {
+    setAddrLoading(true);
+    setAddrError('');
+    try {
+      const res = await api.get<SavedAddress[]>('/v1/me/addresses');
+      setAddresses(Array.isArray(res) ? res : []);
+    } catch (cause) {
+      setAddrError(cause instanceof Error ? cause.message : 'Could not load saved addresses.');
+    } finally {
+      setAddrLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (tab === 'explore') void runExplore();
     if (tab === 'invitations') void loadInvitations();
     if (tab === 'activity') void loadActivity();
-  }, [tab, runExplore, loadInvitations, loadActivity]);
+    if (tab === 'addresses') void loadAddresses();
+  }, [tab, runExplore, loadInvitations, loadActivity, loadAddresses]);
+
+  async function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAddrSaving(true);
+    setAddrError('');
+    setAddrNotice('');
+    try {
+      await api.post('/v1/me/addresses', {
+        label: newAddr.label.trim() || 'HOME',
+        addressType: newAddr.addressType,
+        addressLine1: newAddr.addressLine1.trim(),
+        area: newAddr.area.trim() || undefined,
+        city: newAddr.city.trim(),
+        state: newAddr.state.trim(),
+        pincode: newAddr.pincode.trim(),
+        isDefault: newAddr.isDefault,
+      });
+      setNewAddr({
+        label: 'HOME',
+        addressType: 'INDEPENDENT_HOUSE',
+        addressLine1: '',
+        area: '',
+        city: '',
+        state: '',
+        pincode: '',
+        isDefault: false,
+      });
+      setAddrNotice('Address saved.');
+      await loadAddresses();
+    } catch (cause) {
+      setAddrError(cause instanceof Error ? cause.message : 'Could not save address.');
+    } finally {
+      setAddrSaving(false);
+    }
+  }
+
+  async function handleSetDefaultAddress(id: number) {
+    setAddrError('');
+    try {
+      await api.put(`/v1/me/addresses/${id}/default`, {});
+      await loadAddresses();
+    } catch (cause) {
+      setAddrError(cause instanceof Error ? cause.message : 'Could not update default address.');
+    }
+  }
+
+  async function handleDeleteAddress(id: number) {
+    setAddrError('');
+    try {
+      await api.delete(`/v1/me/addresses/${id}`);
+      await loadAddresses();
+    } catch (cause) {
+      setAddrError(cause instanceof Error ? cause.message : 'Could not delete address.');
+    }
+  }
 
   async function handleAcceptToken(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -185,6 +296,9 @@ export default function StandaloneMyManaHub({
         </Button>
         <Button size="sm" variant={tab === 'activity' ? 'primary' : 'outline'} onClick={() => setTab('activity')}>
           My Activity &amp; Memberships
+        </Button>
+        <Button size="sm" variant={tab === 'addresses' ? 'primary' : 'outline'} onClick={() => setTab('addresses')}>
+          Saved Addresses
         </Button>
       </div>
 
@@ -362,6 +476,77 @@ export default function StandaloneMyManaHub({
               </Card>
             </>
           )}
+        </div>
+      )}
+
+      {tab === 'addresses' && (
+        <div className="space-y-4">
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div>
+                <h2 className="font-semibold">Add delivery or service address</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Works for independent houses, villas, apartments, offices, hostels, and pickup points.
+                </p>
+              </div>
+              <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => void handleSaveAddress(e)}>
+                <Input placeholder="Label (e.g. HOME, WORK)" value={newAddr.label} onChange={(e) => setNewAddr((a) => ({ ...a, label: e.target.value }))} />
+                <select
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  value={newAddr.addressType}
+                  onChange={(e) => setNewAddr((a) => ({ ...a, addressType: e.target.value }))}
+                >
+                  {ADDRESS_TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
+                </select>
+                <Input required placeholder="House / Plot / Street line" value={newAddr.addressLine1} onChange={(e) => setNewAddr((a) => ({ ...a, addressLine1: e.target.value }))} />
+                <Input placeholder="Area / Locality" value={newAddr.area} onChange={(e) => setNewAddr((a) => ({ ...a, area: e.target.value }))} />
+                <Input required placeholder="City" value={newAddr.city} onChange={(e) => setNewAddr((a) => ({ ...a, city: e.target.value }))} />
+                <Input required placeholder="State" value={newAddr.state} onChange={(e) => setNewAddr((a) => ({ ...a, state: e.target.value }))} />
+                <Input required pattern="\d{6}" maxLength={6} placeholder="6-digit Pincode" value={newAddr.pincode} onChange={(e) => setNewAddr((a) => ({ ...a, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) }))} />
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={newAddr.isDefault} onChange={(e) => setNewAddr((a) => ({ ...a, isDefault: e.target.checked }))} />
+                  Set as default
+                </label>
+                <Button type="submit" disabled={addrSaving}>{addrSaving ? 'Saving…' : 'Save address'}</Button>
+              </form>
+              {addrError ? <NotificationBanner variant="error">{addrError}</NotificationBanner> : null}
+              {addrNotice ? <NotificationBanner variant="success">{addrNotice}</NotificationBanner> : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="space-y-3 p-5">
+              <h2 className="font-semibold">Your saved addresses</h2>
+              {addrLoading ? (
+                <div className="grid min-h-24 place-items-center"><Spinner label="Loading saved addresses" /></div>
+              ) : addresses.length === 0 ? (
+                <EmptyState title="No saved addresses yet" description="Add a home, office, or pickup address to check Mana Fresh and local serviceability." />
+              ) : (
+                <div className="divide-y rounded-lg border">
+                  {addresses.map((addr) => (
+                    <div key={addr.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium text-slate-900">{addr.label}</p>
+                          <Badge variant="default">{addr.addressType.replace(/_/g, ' ')}</Badge>
+                          {addr.isDefault ? <Badge variant="success">Default</Badge> : null}
+                        </div>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {[addr.addressLine1, addr.area, addr.city, addr.state, addr.pincode].filter(Boolean).join(', ')}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        {!addr.isDefault ? (
+                          <Button size="sm" variant="outline" onClick={() => void handleSetDefaultAddress(addr.id)}>Make default</Button>
+                        ) : null}
+                        <Button size="sm" variant="outline" onClick={() => void handleDeleteAddress(addr.id)}>Remove</Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       )}
 
