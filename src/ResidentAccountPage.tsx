@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, ProfileSummary, Spinner } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, EmptyState, Input, MyAccessView, NotificationBanner, PageHeader, ProfileSummary, Spinner } from '@manacommunityapp/ui-kit';
 import type { CommunityRoleContext, StoredUser } from '@manacommunityapp/api-sdk';
-import { createAuthApi } from '@manacommunityapp/api-sdk';
+import { createAuthApi, createMyAccessApi } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 
 const auth = createAuthApi(api);
+const myAccess = createMyAccessApi(api);
 type ProfileSnapshot = Pick<StoredUser, 'fullName' | 'email' | 'phone' | 'gender' | 'flatNo' | 'block' | 'bio'>;
 
 export default function ResidentAccountPage({ user }: { user: StoredUser }) {
@@ -106,6 +107,10 @@ export default function ResidentAccountPage({ user }: { user: StoredUser }) {
           {active ? <Badge variant="success">Current workspace</Badge> : <Button size="sm" variant="outline" disabled={switchingId !== null} onClick={() => void switchCommunity(community.communityId)}>{switchingId === community.communityId ? 'Switching…' : 'Switch workspace'}</Button>}
         </div>;
       })}</div>}
+    </CardContent></Card>
+    <Card><CardContent className="space-y-4 p-5">
+      <div><h2 className="font-semibold">Ask for a role</h2><p className="mt-1 text-sm text-slate-500">Need more access in this community? Its administrator decides, and you get a notification.</p></div>
+      <MyAccessView key={user.communityId} client={myAccess} />
     </CardContent></Card>
   </div>;
 }
