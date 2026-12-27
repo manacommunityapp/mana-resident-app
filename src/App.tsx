@@ -149,7 +149,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'resident-tools'
               : location.pathname === '/activities'
                 ? 'activities'
-              : location.pathname === '/my-mana'
+              : location.pathname === '/my-mana' || location.pathname === '/settings/notifications' || location.pathname === '/privacy' || location.pathname === '/privacy-settings' || location.pathname === '/my-data'
                 ? 'my-mana'
               : location.pathname === '/workforce'
                 ? 'workforce'
@@ -326,6 +326,10 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/analytics/:module" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/analytics/:module/:page" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
+        <Route path="/settings/notifications" element={<ResidentAccountPage user={user} />} />
+        <Route path="/privacy" element={<ResidentAccountPage user={user} />} />
+        <Route path="/privacy-settings" element={<ResidentAccountPage user={user} />} />
+        <Route path="/my-data" element={<ResidentAccountPage user={user} />} />
         <Route path="/my-access" element={<Navigate to="/my-mana" replace />} />
         <Route path="/workforce" element={<ResidentWorkforcePage />} />
         <Route path="/procurement" element={<ResidentProcurementPage />} />
