@@ -21,6 +21,7 @@ import ResidentHelpdeskPage from './ResidentHelpdeskPage';
 import ResidentActivitiesPage from './ResidentActivitiesPage';
 import ResidentAccountPage from './ResidentAccountPage';
 import StandaloneMyManaHub from './StandaloneMyManaHub';
+import PublicExplorePortal, { isPublicExplorePath } from './PublicExplorePortal';
 import ResidentAnalyticsPage from './ResidentAnalyticsPage';
 import ResidentWorkforcePage from './ResidentWorkforcePage';
 import ResidentSocialPage from './ResidentSocialPage';
@@ -418,6 +419,10 @@ export default function App() {
     setBusy(false);
   }
 
+  if (isPublicExplorePath(window.location.pathname)) {
+    return <PublicExplorePortal />;
+  }
+
   if (session.status === 'loading') return <main className="grid min-h-screen place-items-center"><Spinner label="Checking your Mana session" /></main>;
 
   if (session.status === 'error') {
@@ -440,6 +445,11 @@ export default function App() {
         {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
         <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
       </form>
+      <div className="border-t pt-3 text-center">
+        <a href="/explore" className="text-sm font-medium text-emerald-700 hover:underline">
+          Explore public activities without signing in →
+        </a>
+      </div>
     </CardContent></Card></main>;
   }
 

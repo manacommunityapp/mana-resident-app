@@ -1,0 +1,26 @@
+User-agent: *
+Allow: /explore
+Allow: /explore/
+Allow: /sports/
+Allow: /circles/
+Allow: /schools/
+Allow: /fresh/
+Allow: /services/
+
+# Private and authenticated routes must never be indexed
+Disallow: /my-mana
+Disallow: /bookings
+Disallow: /wallet
+Disallow: /upi-payments
+Disallow: /personal-finance
+Disallow: /kyc
+Disallow: /property
+Disallow: /household
+Disallow: /visitors
+Disallow: /helpdesk
+Disallow: /analytics
+Disallow: /admin
+Disallow: /api/v1/search
+Disallow: /api/v1/me
+
+Sitemap: https://manacommunity.app/api/public/v1/explore/sitemap.xml
