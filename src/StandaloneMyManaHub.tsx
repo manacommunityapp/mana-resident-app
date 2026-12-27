@@ -92,10 +92,40 @@ interface MembershipsResponse {
   socialCircles: CircleMembership[];
 }
 
+interface OpenPlayActivity {
+  sessionId: number;
+  sport?: string | null;
+  skillLevel?: string | null;
+  sessionDate?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  status?: string | null;
+  confirmed?: boolean;
+}
+
+interface JoinSocietyRequestView {
+  id: number;
+  communityId: number;
+  communityName?: string | null;
+  flatNo: string;
+  block?: string | null;
+  note?: string | null;
+  status: string;
+  reason?: string | null;
+  createdAt?: string | null;
+}
+
 interface ActivityResponse {
-  counts: { pendingInvitations: number; activeCircles: number; freshOrders: number };
+  counts: {
+    pendingInvitations: number;
+    activeCircles: number;
+    freshOrders: number;
+    openPlaySessions?: number;
+    savedAddresses?: number;
+  };
   pendingInvitations: CircleInvitation[];
   freshOrders: Array<Record<string, unknown>>;
+  openPlaySessions?: OpenPlayActivity[];
 }
 
 const EXPLORE_TYPES = ['', 'EVENT', 'SPORTS', 'MARKETPLACE', 'FRESH_PRODUCT', 'SERVICE'];
@@ -134,6 +164,11 @@ export default function StandaloneMyManaHub({
   // Activity & Memberships state
   const [memberships, setMemberships] = useState<MembershipsResponse | null>(null);
   const [activity, setActivity] = useState<ActivityResponse | null>(null);
+  const [joinRequests, setJoinRequests] = useState<JoinSocietyRequestView[]>([]);
+  const [joinForm, setJoinForm] = useState({ inviteCode: '', flatNo: '', block: '', note: '' });
+  const [joinSaving, setJoinSaving] = useState(false);
+  const [joinError, setJoinError] = useState('');
+  const [joinNotice, setJoinNotice] = useState('');
   const [actLoading, setActLoading] = useState(false);
   const [actError, setActError] = useState('');
 
@@ -203,12 +238,14 @@ export default function StandaloneMyManaHub({
     setActLoading(true);
     setActError('');
     try {
-      const [m, a] = await Promise.all([
+      const [m, a, jr] = await Promise.all([
         api.get<MembershipsResponse>('/v1/me/memberships'),
         api.get<ActivityResponse>('/v1/me/activity'),
+        api.get<JoinSocietyRequestView[]>('/communities/join-requests/mine').catch(() => []),
       ]);
       setMemberships(m);
       setActivity(a);
+      setJoinRequests(Array.isArray(jr) ? jr : []);
     } catch (cause) {
       setActError(cause instanceof Error ? cause.message : 'Could not load your memberships and activity.');
     } finally {
@@ -267,6 +304,40 @@ export default function StandaloneMyManaHub({
     if (tab === 'addresses') void loadAddresses();
     if (tab === 'services') void loadServices();
   }, [tab, runExplore, loadInvitations, loadActivity, loadAddresses, loadServices]);
+
+  async function handleJoinSociety(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setJoinSaving(true);
+    setJoinError('');
+    setJoinNotice('');
+    try {
+      await api.post('/communities/join', {
+        inviteCode: joinForm.inviteCode.trim(),
+        flatNo: joinForm.flatNo.trim(),
+        block: joinForm.block.trim() || undefined,
+        note: joinForm.note.trim() || undefined,
+      });
+      setJoinForm({ inviteCode: '', flatNo: '', block: '', note: '' });
+      setJoinNotice('Join request submitted for society admin approval.');
+      await loadActivity();
+    } catch (cause) {
+      setJoinError(cause instanceof Error ? cause.message : 'Could not submit society join request.');
+    } finally {
+      setJoinSaving(false);
+    }
+  }
+
+  async function handleWithdrawJoinRequest(id: number) {
+    setJoinError('');
+    setJoinNotice('');
+    try {
+      await api.post(`/communities/join-requests/${id}/withdraw`, {});
+      setJoinNotice('Join request withdrawn.');
+      await loadActivity();
+    } catch (cause) {
+      setJoinError(cause instanceof Error ? cause.message : 'Could not withdraw join request.');
+    }
+  }
 
   async function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -492,7 +563,7 @@ export default function StandaloneMyManaHub({
             <div className="grid min-h-32 place-items-center"><Spinner label="Loading your activity" /></div>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <Card><CardContent className="p-5">
                   <p className="text-xs text-slate-500">Active circles</p>
                   <p className="mt-1 text-2xl font-semibold">{activity?.counts.activeCircles ?? 0}</p>
@@ -505,7 +576,81 @@ export default function StandaloneMyManaHub({
                   <p className="text-xs text-slate-500">Fresh orders</p>
                   <p className="mt-1 text-2xl font-semibold">{activity?.counts.freshOrders ?? 0}</p>
                 </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Open Play sessions</p>
+                  <p className="mt-1 text-2xl font-semibold">{activity?.counts.openPlaySessions ?? 0}</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Saved addresses</p>
+                  <p className="mt-1 text-2xl font-semibold">{activity?.counts.savedAddresses ?? 0}</p>
+                </CardContent></Card>
               </div>
+
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <div>
+                    <h2 className="font-semibold">Join a society with an invite code</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Optional. Submit your society invite code and unit details; the society administrator must approve before residential records unlock.
+                    </p>
+                  </div>
+                  <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(e) => void handleJoinSociety(e)}>
+                    <Input required placeholder="Society invite code" value={joinForm.inviteCode} onChange={(e) => setJoinForm((f) => ({ ...f, inviteCode: e.target.value }))} />
+                    <Input required placeholder="Flat / Unit No." value={joinForm.flatNo} onChange={(e) => setJoinForm((f) => ({ ...f, flatNo: e.target.value }))} />
+                    <Input placeholder="Block (optional)" value={joinForm.block} onChange={(e) => setJoinForm((f) => ({ ...f, block: e.target.value }))} />
+                    <Input placeholder="Note (optional)" value={joinForm.note} onChange={(e) => setJoinForm((f) => ({ ...f, note: e.target.value }))} />
+                    <Button type="submit" disabled={joinSaving}>{joinSaving ? 'Submitting…' : 'Request to join'}</Button>
+                  </form>
+                  {joinError ? <NotificationBanner variant="error">{joinError}</NotificationBanner> : null}
+                  {joinNotice ? <NotificationBanner variant="success">{joinNotice}</NotificationBanner> : null}
+                  {joinRequests.length > 0 ? (
+                    <div className="divide-y rounded-lg border">
+                      {joinRequests.map((jr) => (
+                        <div key={jr.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <p className="font-medium text-slate-900">{jr.communityName || `Society #${jr.communityId}`}</p>
+                            <p className="text-xs text-slate-500">
+                              Unit: {[jr.block, jr.flatNo].filter(Boolean).join('-')}
+                              {jr.reason ? ` · Reason: ${jr.reason}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={jr.status === 'APPROVED' ? 'success' : 'default'}>{jr.status}</Badge>
+                            {jr.status === 'PENDING' ? (
+                              <Button size="sm" variant="outline" onClick={() => void handleWithdrawJoinRequest(jr.id)}>
+                                Withdraw
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-3 p-5">
+                  <h2 className="font-semibold">Open Play sessions</h2>
+                  {(activity?.openPlaySessions ?? []).length === 0 ? (
+                    <EmptyState title="No Open Play sessions yet" description="Join a public Open Play match to see it here." />
+                  ) : (
+                    <div className="divide-y rounded-lg border">
+                      {activity!.openPlaySessions!.map((s) => (
+                        <div key={s.sessionId} className="flex items-center justify-between gap-2 p-4">
+                          <div>
+                            <p className="font-medium text-slate-900">{s.sport || `Session #${s.sessionId}`}</p>
+                            <p className="text-xs text-slate-500">
+                              {[s.skillLevel, s.sessionDate, s.startTime].filter(Boolean).join(' · ') || `Session #${s.sessionId}`}
+                            </p>
+                          </div>
+                          <Badge variant="default">{s.status || 'OPEN'}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
               <Card>
                 <CardContent className="space-y-3 p-5">
