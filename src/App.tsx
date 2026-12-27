@@ -303,6 +303,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/analytics/:module" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/analytics/:module/:page" element={<ResidentAnalyticsPage key={user.communityId} />} />
         <Route path="/my-mana" element={<ResidentAccountPage user={user} />} />
+        <Route path="/my-access" element={<Navigate to="/my-mana" replace />} />
         <Route path="/workforce" element={<ResidentWorkforcePage />} />
         <Route path="/procurement" element={<ResidentProcurementPage />} />
         <Route path="/jewellery" element={<ResidentVerticalsPage initialTab="jewellery" />} />
