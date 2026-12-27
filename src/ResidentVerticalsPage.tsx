@@ -10,6 +10,7 @@ import type {
 } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import ResidentFoodDiningPanel from './ResidentFoodDiningPanel';
 
 const eco = createEcosystemApi(api);
 const errorText = (cause: unknown) => (cause instanceof Error ? cause.message : 'Please try again.');
@@ -155,20 +156,23 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
       ) : null}
 
       {!loading && tab === 'food' ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {plans.map((p) => (
-            <Card key={p.id}><CardContent className="space-y-2 p-5">
-              <div className="flex items-center justify-between"><h2 className="font-semibold">{p.title}</h2><Badge variant="success">₹{p.price}</Badge></div>
-              <p className="text-sm text-slate-600">{p.kitchenName || 'Community Kitchen'} · {p.mealType || 'Daily Plan'}</p>
-              <Button size="sm" disabled={busy} onClick={() => void subscribeMeal(p.id)}>Subscribe plan</Button>
-            </CardContent></Card>
-          ))}
-          {dining.map((e) => (
-            <Card key={`d-${e.id}`}><CardContent className="space-y-1 p-5">
-              <h2 className="font-semibold">{e.title}</h2>
-              <p className="text-sm text-slate-600">{e.venue || 'Clubhouse'} · {e.eventDate || 'Upcoming'}</p>
-            </CardContent></Card>
-          ))}
+        <div className="space-y-5">
+          <div className="grid gap-4 md:grid-cols-2">
+            {plans.map((p) => (
+              <Card key={p.id}><CardContent className="space-y-2 p-5">
+                <div className="flex items-center justify-between"><h2 className="font-semibold">{p.title}</h2><Badge variant="success">₹{p.price}</Badge></div>
+                <p className="text-sm text-slate-600">{p.kitchenName || 'Community Kitchen'} · {p.mealType || 'Daily Plan'}</p>
+                <Button size="sm" disabled={busy} onClick={() => void subscribeMeal(p.id)}>Subscribe plan</Button>
+              </CardContent></Card>
+            ))}
+            {dining.map((e) => (
+              <Card key={`d-${e.id}`}><CardContent className="space-y-1 p-5">
+                <h2 className="font-semibold">{e.title}</h2>
+                <p className="text-sm text-slate-600">{e.venue || 'Clubhouse'} · {e.eventDate || 'Upcoming'}</p>
+              </CardContent></Card>
+            ))}
+          </div>
+          <ResidentFoodDiningPanel />
         </div>
       ) : null}
 

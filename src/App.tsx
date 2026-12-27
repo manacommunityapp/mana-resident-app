@@ -198,6 +198,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'analytics'
             : 'overview';
   const platformAdmin = hasAnyRole(user.role, user.roles, ['SUPER_ADMIN']);
+  const canViewChildExitDashboard = hasAnyRole(user.role, user.roles, ['ADMIN', 'SOCIETY_ADMIN', 'SECURITY', 'GUARD', 'SUPER_ADMIN']);
+  const canViewPantry = platformAdmin || (user.permissions?.includes('View Food Pantry') ?? false);
+  const canViewMarketplace = evaluatePortalAccess('resident', user, RESIDENT_MARKETPLACE_ACCESS_RULE).allowed;
   const eventModules = ['EVENTS', 'CALENDAR'];
   const bookingModules = ['BOOKINGS', 'AMENITY_MGMT', 'FACILITIES'];
   const canViewAcademy = evaluatePortalAccess('resident', user, {
@@ -252,11 +255,11 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'health-hub', label: 'Health Hub & Biomarkers', href: '/health' },
       { id: 'health-safety', label: 'Doctors, Health & SOS', href: '/health-safety' },
       { id: 'wellness', label: 'Wellness & Basket', href: '/wellness' },
-      { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace' },
-      { id: 'marketplace-stores', label: 'Stores', href: '/marketplace/stores' },
-      { id: 'marketplace-wishlist', label: 'Wishlist', href: '/marketplace/wishlist' },
-      { id: 'marketplace-cart', label: 'Shopping cart', href: '/marketplace/cart' },
-      { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders' },
+      { id: 'marketplace-browse', label: 'Browse listings', href: '/marketplace', disabled: !canViewMarketplace },
+      { id: 'marketplace-stores', label: 'Stores', href: '/marketplace/stores', disabled: !canViewMarketplace },
+      { id: 'marketplace-wishlist', label: 'Wishlist', href: '/marketplace/wishlist', disabled: !canViewMarketplace },
+      { id: 'marketplace-cart', label: 'Shopping cart', href: '/marketplace/cart', disabled: !canViewMarketplace },
+      { id: 'marketplace-orders', label: 'My orders', href: '/marketplace/orders', disabled: !canViewMarketplace },
     ] },
     { id: 'account', title: 'Account and bookings', items: [
       { id: 'property', label: 'My Property & NOCs', href: '/property' },
@@ -295,23 +298,23 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       }
     >
       <Routes>
-        <Route path="/visitors" element={<ResidentVisitorsAccessPage initialTab="visitors" />} />
-        <Route path="/events/registration" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
-        <Route path="/events/schedule" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
-        <Route path="/amenity-access" element={<ResidentVisitorsAccessPage initialTab="events-amenity" />} />
-        <Route path="/community-hub" element={<ResidentCommunityExtPage initialTab="forum" />} />
+        <Route path="/visitors" element={<ResidentVisitorsAccessPage initialTab="visitors" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/events/registration" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/events/schedule" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/amenity-access" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/community-hub" element={<ResidentCommunityExtPage initialTab="forum" canViewPantry={canViewPantry} />} />
         <Route path="/insurance" element={<ResidentInsuranceHubPage />} />
         <Route path="/upi-payments" element={<ResidentPaymentsAiPage initialTab="upi" />} />
         <Route path="/ai-chat" element={<ResidentPaymentsAiPage initialTab="ai-chat" />} />
         <Route path="/mkit" element={<ResidentPaymentsAiPage initialTab="mkit" />} />
         <Route path="/household" element={<ResidentHouseholdDailyHelpPage initialTab="unit-vehicles" />} />
         <Route path="/daily-help" element={<ResidentHouseholdDailyHelpPage initialTab="daily-help" />} />
-        <Route path="/personal-finance" element={<ResidentPersonalFinancePage />} />
-        <Route path="/travel" element={<ResidentTravelHubPage />} />
+        <Route path="/personal-finance" element={<ResidentPersonalFinancePage canViewSimulations={platformAdmin} />} />
+        <Route path="/travel" element={<ResidentTravelHubPage canViewMovies={platformAdmin} />} />
         <Route path="/health" element={<ResidentHealthHubPage memberName={user.fullName || undefined} />} />
         <Route path="/health-safety" element={<ResidentHealthSafetyPage />} />
-        <Route path="/group-buying" element={<ResidentMarketplaceExtPage initialTab="group-buying" />} />
-        <Route path="/bazaar" element={<ResidentMarketplaceExtPage initialTab="bazaar" />} />
+        <Route path="/group-buying" element={<ResidentMarketplaceExtPage initialTab="group-buying" canViewMarketplace={canViewMarketplace} />} />
+        <Route path="/bazaar" element={<ResidentMarketplaceExtPage initialTab="bazaar" canViewMarketplace={canViewMarketplace} />} />
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
         <Route path="/social" element={<ResidentSocialPage />} />
         <Route path="/notices" element={<ResidentNoticesPage />} />
@@ -340,6 +343,10 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/jewellery" element={<ResidentVerticalsPage initialTab="jewellery" />} />
         <Route path="/interiors" element={<ResidentVerticalsPage initialTab="interiors" />} />
         <Route path="/food" element={<ResidentVerticalsPage initialTab="food" />} />
+        <Route path="/food/home-chefs" element={<ResidentVerticalsPage initialTab="food" />} />
+        <Route path="/food/recipes" element={<ResidentVerticalsPage initialTab="food" />} />
+        <Route path="/food/dining" element={<ResidentVerticalsPage initialTab="food" />} />
+        <Route path="/food/catering" element={<ResidentVerticalsPage initialTab="food" />} />
         <Route path="/pets" element={<ResidentVerticalsPage initialTab="pets-vehicles" />} />
         <Route path="/vehicle-care" element={<ResidentVerticalsPage initialTab="pets-vehicles" />} />
         <Route path="/kitty-party" element={<ResidentCirclesPage />} />
