@@ -34,6 +34,9 @@ const AUTH_SPORTS_PATHS = new Set([
   '/sports/sessions',
   '/sports/schedule',
   '/sports/trainers',
+  '/sports/fan-picks',
+  '/sports/challenges',
+  '/sports/rankings',
   '/sports/my-sports',
   '/sports/live',
 ]);

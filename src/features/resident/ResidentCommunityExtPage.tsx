@@ -28,8 +28,6 @@ export default function ResidentCommunityExtPage({ initialTab = 'forum' }: { ini
   const [instaBookings, setInstaBookings] = useState<PortalRecord[]>([]);
   const [restaurants, setRestaurants] = useState<PortalRecord[]>([]);
   const [pantry, setPantry] = useState<PortalRecord[]>([]);
-  const [tournaments, setTournaments] = useState<PortalRecord[]>([]);
-  const [courtSubs, setCourtSubs] = useState<PortalRecord[]>([]);
   const [familyMembers, setFamilyMembers] = useState<PortalRecord[]>([]);
   const [privacy, setPrivacy] = useState<PortalRecord>({});
   const [dataRights, setDataRights] = useState<PortalRecord[]>([]);
@@ -54,8 +52,6 @@ export default function ResidentCommunityExtPage({ initialTab = 'forum' }: { ini
         ext.listMyInstaHelpBookings(),
         ext.listRestaurants(),
         ext.listPantryItems(),
-        ext.listOpenTournaments(),
-        ext.listMyCourtSubscriptions(),
         ext.listFamilyMembers(),
         ext.getPrivacySettings(),
         ext.listMyDataRightsRequests(),
@@ -68,11 +64,9 @@ export default function ResidentCommunityExtPage({ initialTab = 'forum' }: { ini
       if (res[5].status === 'fulfilled') setInstaBookings(res[5].value);
       if (res[6].status === 'fulfilled') setRestaurants(res[6].value);
       if (res[7].status === 'fulfilled') setPantry(res[7].value);
-      if (res[8].status === 'fulfilled') setTournaments(res[8].value);
-      if (res[9].status === 'fulfilled') setCourtSubs(res[9].value);
-      if (res[10].status === 'fulfilled') setFamilyMembers(res[10].value);
-      if (res[11].status === 'fulfilled') setPrivacy(res[11].value);
-      if (res[12].status === 'fulfilled') setDataRights(res[12].value);
+      if (res[8].status === 'fulfilled') setFamilyMembers(res[8].value);
+      if (res[9].status === 'fulfilled') setPrivacy(res[9].value);
+      if (res[10].status === 'fulfilled') setDataRights(res[10].value);
     } finally {
       setLoading(false);
     }
@@ -250,31 +244,20 @@ export default function ResidentCommunityExtPage({ initialTab = 'forum' }: { ini
       )}
 
       {!loading && tab === 'sports' && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader><CardTitle>Open Community Tournaments</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
-              {tournaments.length === 0 ? <EmptyState title="No open tournaments" description="Resident tournament signups appear here." /> : tournaments.map((t, idx) => (
-                <div key={String(t.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                  <div><p className="font-semibold">{textOf(t, 'name', 'title')}</p><p className="text-xs text-slate-500">{textOf(t, 'sportName', 'sport')}</p></div>
-                  <Button size="sm" disabled={busy} onClick={() => void runAction('Registered for tournament.', () => ext.registerSports({ tournamentId: t.id }))}>Register</Button>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle>My Court Subscriptions</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
-              {courtSubs.length === 0 ? <EmptyState title="No court passes" description="Recurring badminton, tennis, and pool memberships appear here." /> : courtSubs.map((s, idx) => (
-                <div key={String(s.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                  <span>{textOf(s, 'courtName', 'facilityName')}</span>
-                  <Badge variant="success">{textOf(s, 'status')}</Badge>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
+        <Card>
+          <CardHeader><CardTitle>Sports moved to Sports &amp; Tournaments</CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-slate-600">
+              Open tournament registrations, court subscriptions, training sessions, fan picks, challenges, rankings, and live match streams now live in one place.
+            </p>
+            <a
+              href="/sports"
+              className="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            >
+              Open Sports &amp; Tournaments →
+            </a>
+          </CardContent>
+        </Card>
       )}
 
       {!loading && tab === 'family-privacy' && (
