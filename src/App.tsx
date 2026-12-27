@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigat
 import { type AccessSubject, evaluatePortalAccess, hasAnyRole, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
-import { AppShell, Badge, Button, Card, CardContent, Input, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
+import { AppShell, AuthPanel, Badge, Button, Card, CardContent, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import { CartProvider } from './features/marketplace/CartContext';
 import CartPage from './features/marketplace/CartPage';
@@ -347,6 +347,10 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/mobility" element={<ResidentMoneyMobilityPage />} />
         <Route path="/vouchers" element={<ResidentMoneyMobilityPage />} />
         <Route path="/wellness" element={<ResidentWellnessPage />} />
+        <Route path="/wellness/tracker" element={<ResidentWellnessPage />} />
+        <Route path="/wellness/food-journal" element={<ResidentWellnessPage />} />
+        <Route path="/wellness/water" element={<ResidentWellnessPage />} />
+        <Route path="/wellness/challenges" element={<ResidentWellnessPage />} />
         <Route path="/wellness-basket" element={<ResidentWellnessPage />} />
         <Route path="/sports" element={<ResidentSportsPage communityId={user.communityId} initialTab="tournaments" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
         <Route path="/sports/tournaments" element={<ResidentSportsPage communityId={user.communityId} initialTab="tournaments" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
@@ -480,24 +484,23 @@ export default function App() {
   }
 
   if (session.status === 'signed-out') {
-    return <main className="mx-auto grid min-h-screen max-w-md place-items-center p-6"><Card className="w-full"><CardContent className="space-y-5 p-6">
-      <PageHeader title="Sign in to Mana" description="Use your Mana account to open your resident workspace." />
-      <form className="space-y-4" onSubmit={handleLogin}>
-        <label className="block space-y-1.5 text-sm font-medium">Email or mobile number
-          <Input autoComplete="username" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} />
-        </label>
-        <label className="block space-y-1.5 text-sm font-medium">Password
-          <Input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-        </label>
-        {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-        <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
-      </form>
-      <div className="border-t pt-3 text-center">
-        <a href="/explore" className="text-sm font-medium text-emerald-700 hover:underline">
-          Explore public activities without signing in →
-        </a>
-      </div>
-    </CardContent></Card></main>;
+    return (
+      <AuthPanel
+        title="Sign in to Mana"
+        description="Use your Mana account to open your resident workspace."
+        auth={auth}
+        onAuthenticated={async () => {
+          await establishSession(await auth.getMe());
+        }}
+        footer={
+          <div className="border-t pt-3 text-center">
+            <a href="/explore" className="text-sm font-medium text-emerald-700 hover:underline">
+              Explore public activities without signing in →
+            </a>
+          </div>
+        }
+      />
+    );
   }
 
   if (session.status === 'community-choice') {

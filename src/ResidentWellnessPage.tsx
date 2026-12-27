@@ -10,6 +10,7 @@ import type {
 } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import ResidentWellnessTrackerPanel from './ResidentWellnessTrackerPanel';
 
 const eco = createEcosystemApi(api);
 const GOALS = ['WEIGHT_LOSS', 'MUSCLE_GAIN', 'DIABETIC_FRIENDLY', 'HEART_HEALTH', 'GENERAL_WELLNESS', 'KIDS_NUTRITION'] as const;
@@ -195,6 +196,8 @@ export default function ResidentWellnessPage() {
           <Button type="submit" size="sm" disabled={busy}>Save goals</Button>
         </form>
       </CardContent></Card>
+
+      <ResidentWellnessTrackerPanel />
 
       {primaryCluster ? (
         <div className="grid gap-4 sm:grid-cols-3">
