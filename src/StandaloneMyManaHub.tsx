@@ -1,9 +1,32 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
-import type { StoredUser } from '@manacommunityapp/api-sdk';
+import { createPortalModulesApi, type PortalRecord, type StoredUser } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 
-type Tab = 'explore' | 'invitations' | 'activity' | 'addresses';
+const ext = createPortalModulesApi(api);
+
+type Tab = 'explore' | 'invitations' | 'activity' | 'addresses' | 'services';
+
+interface PublicSchool {
+  id: number;
+  code: string;
+  name: string;
+  institutionType?: string;
+  board?: string;
+  address?: string;
+  micrositePath?: string;
+  applyPath?: string;
+}
+
+interface DesignerSummary {
+  providerId?: number;
+  id?: number;
+  businessName?: string;
+  name?: string;
+  area?: string;
+  city?: string;
+  specialization?: string;
+}
 
 interface SavedAddress {
   id: number;
@@ -131,6 +154,19 @@ export default function StandaloneMyManaHub({
     isDefault: true,
   });
 
+  // Money & Services state
+  const [svcLoading, setSvcLoading] = useState(false);
+  const [svcError, setSvcError] = useState('');
+  const [pfmDash, setPfmDash] = useState<PortalRecord | null>(null);
+  const [goldPrice, setGoldPrice] = useState<PortalRecord | null>(null);
+  const [operatorCount, setOperatorCount] = useState(0);
+  const [fdCount, setFdCount] = useState(0);
+  const [schoolCity, setSchoolCity] = useState('');
+  const [schoolQuery, setSchoolQuery] = useState('');
+  const [schools, setSchools] = useState<PublicSchool[]>([]);
+  const [designerQuery, setDesignerQuery] = useState('');
+  const [designers, setDesigners] = useState<DesignerSummary[]>([]);
+
   const runExplore = useCallback(async () => {
     setExploreLoading(true);
     setExploreError('');
@@ -193,12 +229,44 @@ export default function StandaloneMyManaHub({
     }
   }, []);
 
+  const loadServices = useCallback(async () => {
+    setSvcLoading(true);
+    setSvcError('');
+    try {
+      const schoolParams = new URLSearchParams();
+      if (schoolCity.trim()) schoolParams.set('city', schoolCity.trim());
+      if (schoolQuery.trim()) schoolParams.set('q', schoolQuery.trim());
+      const designerParams = new URLSearchParams();
+      if (designerQuery.trim()) designerParams.set('q', designerQuery.trim());
+
+      const [pfmRes, goldRes, opRes, fdRes, schoolRes, designerRes] = await Promise.allSettled([
+        ext.getPersonalFinanceDashboard(),
+        ext.getGoldPrice(),
+        ext.listRechargeOperators(),
+        ext.listFdProducts(),
+        api.get<PublicSchool[]>(`/education/public/institutions${schoolParams.toString() ? `?${schoolParams.toString()}` : ''}`),
+        api.get<DesignerSummary[]>(`/service-platform/interiors/designers${designerParams.toString() ? `?${designerParams.toString()}` : ''}`),
+      ]);
+      if (pfmRes.status === 'fulfilled') setPfmDash(pfmRes.value ?? null);
+      if (goldRes.status === 'fulfilled') setGoldPrice(goldRes.value ?? null);
+      if (opRes.status === 'fulfilled') setOperatorCount(Array.isArray(opRes.value) ? opRes.value.length : 0);
+      if (fdRes.status === 'fulfilled') setFdCount(Array.isArray(fdRes.value) ? fdRes.value.length : 0);
+      if (schoolRes.status === 'fulfilled') setSchools(Array.isArray(schoolRes.value) ? schoolRes.value : []);
+      if (designerRes.status === 'fulfilled') setDesigners(Array.isArray(designerRes.value) ? designerRes.value : []);
+    } catch (cause) {
+      setSvcError(cause instanceof Error ? cause.message : 'Could not load Money & Services.');
+    } finally {
+      setSvcLoading(false);
+    }
+  }, [schoolCity, schoolQuery, designerQuery]);
+
   useEffect(() => {
     if (tab === 'explore') void runExplore();
     if (tab === 'invitations') void loadInvitations();
     if (tab === 'activity') void loadActivity();
     if (tab === 'addresses') void loadAddresses();
-  }, [tab, runExplore, loadInvitations, loadActivity, loadAddresses]);
+    if (tab === 'services') void loadServices();
+  }, [tab, runExplore, loadInvitations, loadActivity, loadAddresses, loadServices]);
 
   async function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -299,6 +367,9 @@ export default function StandaloneMyManaHub({
         </Button>
         <Button size="sm" variant={tab === 'addresses' ? 'primary' : 'outline'} onClick={() => setTab('addresses')}>
           Saved Addresses
+        </Button>
+        <Button size="sm" variant={tab === 'services' ? 'primary' : 'outline'} onClick={() => setTab('services')}>
+          Money &amp; Services
         </Button>
       </div>
 
@@ -547,6 +618,106 @@ export default function StandaloneMyManaHub({
               )}
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {tab === 'services' && (
+        <div className="space-y-4">
+          {svcError ? <NotificationBanner variant="error">{svcError}</NotificationBanner> : null}
+          {svcLoading ? (
+            <div className="grid min-h-32 place-items-center"><Spinner label="Loading Money, Schools & Interiors" /></div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Personal Finance &amp; Expenses</p>
+                  <p className="mt-1 text-lg font-semibold text-slate-900">
+                    {pfmDash?.netWorth != null ? `₹${String(pfmDash.netWorth)}` : pfmDash?.totalBalance != null ? `₹${String(pfmDash.totalBalance)}` : 'Available'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">/api/personal-finance</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Digital Gold (24K)</p>
+                  <p className="mt-1 text-lg font-semibold text-slate-900">
+                    {goldPrice?.pricePerGram != null ? `₹${String(goldPrice.pricePerGram)}/g` : 'Check live rate'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">/api/v1/gold</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Mobile Recharge</p>
+                  <p className="mt-1 text-lg font-semibold text-slate-900">{operatorCount} operators</p>
+                  <p className="mt-1 text-xs text-slate-500">/api/v1/recharge</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Fixed Deposits &amp; Wealth</p>
+                  <p className="mt-1 text-lg font-semibold text-slate-900">{fdCount} products</p>
+                  <p className="mt-1 text-xs text-slate-500">FDs · Loans · MF · Insurance</p>
+                </CardContent></Card>
+              </div>
+
+              {user.communityId ? (
+                <div className="flex flex-wrap gap-2">
+                  <a href="/personal-finance" className="rounded-lg border border-emerald-600 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50">Open Expense Manager &amp; Wealth</a>
+                  <a href="/upi-payments" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Mana Pay / UPI</a>
+                  <a href="/insurance" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Insurance</a>
+                  <a href="/interiors" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Interiors Portal</a>
+                  <a href="/education" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">School Portal</a>
+                  <a href="/mkit" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">mKit Calculators</a>
+                </div>
+              ) : null}
+
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <h2 className="font-semibold">Public Schools Directory</h2>
+                  <form className="grid gap-2 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void loadServices(); }}>
+                    <Input placeholder="City (e.g. Hyderabad)" value={schoolCity} onChange={(e) => setSchoolCity(e.target.value)} />
+                    <Input placeholder="School name or board (CBSE, ICSE)" value={schoolQuery} onChange={(e) => setSchoolQuery(e.target.value)} />
+                    <Button type="submit" disabled={svcLoading}>Search schools</Button>
+                  </form>
+                  {schools.length === 0 ? (
+                    <EmptyState title="No verified schools matched" description="Try another city or search term." />
+                  ) : (
+                    <div className="divide-y rounded-lg border">
+                      {schools.map((s) => (
+                        <div key={s.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <p className="font-medium text-slate-900">{s.name}</p>
+                            <p className="text-xs text-slate-500">{[s.board, s.address].filter(Boolean).join(' · ')}</p>
+                          </div>
+                          {s.micrositePath ? <Badge variant="default">{s.code}</Badge> : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <h2 className="font-semibold">Interior Designers</h2>
+                  <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void loadServices(); }}>
+                    <Input placeholder="Search designer name or style..." value={designerQuery} onChange={(e) => setDesignerQuery(e.target.value)} />
+                    <Button type="submit" disabled={svcLoading}>Search designers</Button>
+                  </form>
+                  {designers.length === 0 ? (
+                    <EmptyState title="No interior designers matched" description="Designers listed on Mana Interiors will appear here." />
+                  ) : (
+                    <div className="divide-y rounded-lg border">
+                      {designers.map((d, idx) => (
+                        <div key={String(d.providerId ?? d.id ?? idx)} className="flex items-center justify-between gap-2 p-4">
+                          <div>
+                            <p className="font-medium text-slate-900">{d.businessName || d.name || `Designer #${idx + 1}`}</p>
+                            <p className="text-xs text-slate-500">{[d.specialization, d.area, d.city].filter(Boolean).join(' · ') || 'Interior design services'}</p>
+                          </div>
+                          <Badge variant="default">Verified</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       )}
 
