@@ -14,7 +14,11 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
-export default function ResidentTravelHubPage() {
+export default function ResidentTravelHubPage({
+  canViewMovies = false,
+}: {
+  canViewMovies?: boolean;
+}) {
   const [tab, setTab] = useState<TravelTab>('commute');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -47,7 +51,7 @@ export default function ResidentTravelHubPage() {
         ext.listMobilityHistory(),
         ext.listTrips(),
         ext.listMyTripBookings(),
-        ext.listMovies(),
+        canViewMovies ? ext.listMovies() : Promise.resolve([]),
         ext.listExperiences(),
       ]);
       if (res[0].status === 'fulfilled') setRides(res[0].value);
@@ -62,7 +66,7 @@ export default function ResidentTravelHubPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canViewMovies]);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 

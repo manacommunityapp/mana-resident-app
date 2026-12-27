@@ -15,7 +15,13 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
-export default function ResidentMarketplaceExtPage({ initialTab = 'group-buying' }: { initialTab?: MarketplaceExtTab }) {
+export default function ResidentMarketplaceExtPage({
+  initialTab = 'group-buying',
+  canViewMarketplace = false,
+}: {
+  initialTab?: MarketplaceExtTab;
+  canViewMarketplace?: boolean;
+}) {
   const [tab, setTab] = useState<MarketplaceExtTab>(initialTab);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -49,9 +55,9 @@ export default function ResidentMarketplaceExtPage({ initialTab = 'group-buying'
     setLoading(true);
     try {
       const results = await Promise.allSettled([
-        ext.listMarketplaceDonations(),
-        ext.listLostFoundItems(),
-        ext.listMarketplaceGroupOrders(),
+        canViewMarketplace ? ext.listMarketplaceDonations() : Promise.resolve([]),
+        canViewMarketplace ? ext.listLostFoundItems() : Promise.resolve([]),
+        canViewMarketplace ? ext.listMarketplaceGroupOrders() : Promise.resolve([]),
         ext.listGroupBuyingDeals(),
         ext.listGroupBuyingDemand(),
         ext.listAuctions(),
@@ -67,7 +73,7 @@ export default function ResidentMarketplaceExtPage({ initialTab = 'group-buying'
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canViewMarketplace]);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 

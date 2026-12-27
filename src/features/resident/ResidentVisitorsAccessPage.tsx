@@ -15,7 +15,13 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
-export default function ResidentVisitorsAccessPage({ initialTab = 'visitors' }: { initialTab?: VisitorsAccessTab }) {
+export default function ResidentVisitorsAccessPage({
+  initialTab = 'visitors',
+  canViewChildExitDashboard = false,
+}: {
+  initialTab?: VisitorsAccessTab;
+  canViewChildExitDashboard?: boolean;
+}) {
   const [tab, setTab] = useState<VisitorsAccessTab>(initialTab);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -53,7 +59,7 @@ export default function ResidentVisitorsAccessPage({ initialTab = 'visitors' }: 
         ext.listParcels(),
         ext.listVehicleHistory(),
         ext.listVisitorVehiclePasses(),
-        ext.getChildExitDashboard(),
+        canViewChildExitDashboard ? ext.getChildExitDashboard() : Promise.resolve({ requests: [] }),
         ext.listMyAmenityInvites(),
         ext.getResidentEventsDashboard(),
         ext.getResidentPassesSummary(),
@@ -71,7 +77,7 @@ export default function ResidentVisitorsAccessPage({ initialTab = 'visitors' }: 
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canViewChildExitDashboard]);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 

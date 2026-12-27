@@ -14,7 +14,11 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
-export default function ResidentPersonalFinancePage() {
+export default function ResidentPersonalFinancePage({
+  canViewSimulations = false,
+}: {
+  canViewSimulations?: boolean;
+}) {
   const [tab, setTab] = useState<FinanceTab>('pfm');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -54,14 +58,14 @@ export default function ResidentPersonalFinancePage() {
         ext.listPersonalBudgets(),
         ext.listPersonalTransactions(),
         ext.listPersonalGoals(),
-        ext.listFdProducts(),
-        ext.listMyFds(),
-        ext.getGoldPrice(),
-        ext.getGoldHoldings(),
-        ext.listMutualFunds(),
-        ext.getMutualFundHoldings(),
-        ext.listLoanOffers(),
-        ext.listMyLoans(),
+        canViewSimulations ? ext.listFdProducts() : Promise.resolve([]),
+        canViewSimulations ? ext.listMyFds() : Promise.resolve([]),
+        canViewSimulations ? ext.getGoldPrice() : Promise.resolve({}),
+        canViewSimulations ? ext.getGoldHoldings() : Promise.resolve([]),
+        canViewSimulations ? ext.listMutualFunds() : Promise.resolve([]),
+        canViewSimulations ? ext.getMutualFundHoldings() : Promise.resolve([]),
+        canViewSimulations ? ext.listLoanOffers() : Promise.resolve([]),
+        canViewSimulations ? ext.listMyLoans() : Promise.resolve([]),
         ext.listRechargeOperators(),
         ext.listPersonalKhataParties(),
       ]);
@@ -83,7 +87,7 @@ export default function ResidentPersonalFinancePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canViewSimulations]);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 

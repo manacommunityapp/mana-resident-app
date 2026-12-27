@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { createPortalModulesApi, type PortalRecord, type StoredUser } from '@manacommunityapp/api-sdk';
+import { hasAnyRole } from '@manacommunityapp/auth-sdk';
 import { api } from './lib/api';
 
 const ext = createPortalModulesApi(api);
@@ -276,11 +277,12 @@ export default function StandaloneMyManaHub({
       const designerParams = new URLSearchParams();
       if (designerQuery.trim()) designerParams.set('q', designerQuery.trim());
 
+      const isSuperAdmin = hasAnyRole(user.role, user.roles, ['SUPER_ADMIN']);
       const [pfmRes, goldRes, opRes, fdRes, schoolRes, designerRes] = await Promise.allSettled([
         ext.getPersonalFinanceDashboard(),
-        ext.getGoldPrice(),
+        isSuperAdmin ? ext.getGoldPrice() : Promise.resolve(null),
         ext.listRechargeOperators(),
-        ext.listFdProducts(),
+        isSuperAdmin ? ext.listFdProducts() : Promise.resolve([]),
         api.get<PublicSchool[]>(`/education/public/institutions${schoolParams.toString() ? `?${schoolParams.toString()}` : ''}`),
         api.get<DesignerSummary[]>(`/service-platform/interiors/designers${designerParams.toString() ? `?${designerParams.toString()}` : ''}`),
       ]);
@@ -295,7 +297,7 @@ export default function StandaloneMyManaHub({
     } finally {
       setSvcLoading(false);
     }
-  }, [schoolCity, schoolQuery, designerQuery]);
+  }, [schoolCity, schoolQuery, designerQuery, user.role, user.roles]);
 
   useEffect(() => {
     if (tab === 'explore') void runExplore();

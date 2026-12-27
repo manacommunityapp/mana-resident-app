@@ -14,7 +14,13 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
-export default function ResidentCommunityExtPage({ initialTab = 'forum' }: { initialTab?: ExtTab }) {
+export default function ResidentCommunityExtPage({
+  initialTab = 'forum',
+  canViewPantry = false,
+}: {
+  initialTab?: ExtTab;
+  canViewPantry?: boolean;
+}) {
   const [tab, setTab] = useState<ExtTab>(initialTab);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -51,7 +57,7 @@ export default function ResidentCommunityExtPage({ initialTab = 'forum' }: { ini
         ext.listHomeServicePackages(),
         ext.listMyInstaHelpBookings(),
         ext.listRestaurants(),
-        ext.listPantryItems(),
+        canViewPantry ? ext.listPantryItems() : Promise.resolve([]),
         ext.listFamilyMembers(),
         ext.getPrivacySettings(),
         ext.listMyDataRightsRequests(),
@@ -70,7 +76,7 @@ export default function ResidentCommunityExtPage({ initialTab = 'forum' }: { ini
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canViewPantry]);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 
