@@ -38,6 +38,7 @@ import ResidentMoneyMobilityPage from './ResidentMoneyMobilityPage';
 import ResidentWellnessPage from './ResidentWellnessPage';
 import ResidentAcademyPage from './ResidentAcademyPage';
 import ResidentSportsPage, { type SportsTab } from './ResidentSportsPage';
+import ResidentGovernancePage, { type GovernanceTab } from './ResidentGovernancePage';
 import ResidentEducationPage from './ResidentEducationPage';
 import ResidentMarketplaceExtPage from './features/resident/ResidentMarketplaceExtPage';
 import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAccessPage';
@@ -182,6 +183,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'wellness'
               : location.pathname === '/sports' || location.pathname.startsWith('/sports/')
                 ? 'sports-tournaments'
+              : location.pathname === '/governance' || location.pathname.startsWith('/governance/')
+                ? 'governance'
               : location.pathname.startsWith('/academy')
                 ? 'academy'
               : location.pathname === '/school-bus'
@@ -223,6 +226,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
       { id: 'sports-tournaments', label: 'Sports & Tournaments', href: '/sports' },
+      { id: 'governance', label: 'Governance & Voting', href: '/governance' },
       { id: 'education', label: 'School & Parent Portal', href: '/education' },
       { id: 'school-bus', label: 'School Bus', href: '/school-bus' },
       { id: 'academy', label: 'Community Academy', href: '/academy', disabled: !canViewAcademy },
@@ -346,6 +350,10 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/sports/rankings" element={<ResidentSportsPage communityId={user.communityId} initialTab="rankings" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
         <Route path="/sports/my-sports" element={<ResidentSportsPage communityId={user.communityId} initialTab="profile" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
         <Route path="/sports/live" element={<ResidentSportsPage communityId={user.communityId} initialTab="live" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
+        <Route path="/governance" element={<ResidentGovernancePage initialTab="proposals" onTabChange={(next: GovernanceTab) => navigate(next === 'proposals' ? '/governance' : `/governance/${next}`)} />} />
+        <Route path="/governance/voting" element={<ResidentGovernancePage initialTab="voting" onTabChange={(next: GovernanceTab) => navigate(next === 'proposals' ? '/governance' : `/governance/${next}`)} />} />
+        <Route path="/governance/meetings" element={<ResidentGovernancePage initialTab="meetings" onTabChange={(next: GovernanceTab) => navigate(next === 'proposals' ? '/governance' : `/governance/${next}`)} />} />
+        <Route path="/governance/bylaws" element={<ResidentGovernancePage initialTab="bylaws" onTabChange={(next: GovernanceTab) => navigate(next === 'proposals' ? '/governance' : `/governance/${next}`)} />} />
         <Route path="/academy" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
         <Route path="/education" element={<ResidentEducationPage initialTab="parent" />} />
         <Route path="/school-bus" element={<ResidentEducationPage initialTab="bus" />} />
