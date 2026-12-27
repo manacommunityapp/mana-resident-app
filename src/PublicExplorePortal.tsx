@@ -28,7 +28,18 @@ const CATEGORIES = [
   { key: 'SERVICE', label: 'Services' },
 ];
 
+const AUTH_SPORTS_PATHS = new Set([
+  '/sports',
+  '/sports/tournaments',
+  '/sports/sessions',
+  '/sports/schedule',
+  '/sports/trainers',
+  '/sports/my-sports',
+  '/sports/live',
+]);
+
 export function isPublicExplorePath(pathname: string): boolean {
+  if (AUTH_SPORTS_PATHS.has(pathname.replace(/\/+$/, ''))) return false;
   return (
     pathname === '/explore' ||
     pathname.startsWith('/explore/') ||

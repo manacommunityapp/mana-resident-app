@@ -37,6 +37,7 @@ import ResidentCirclesPage from './ResidentCirclesPage';
 import ResidentMoneyMobilityPage from './ResidentMoneyMobilityPage';
 import ResidentWellnessPage from './ResidentWellnessPage';
 import ResidentAcademyPage from './ResidentAcademyPage';
+import ResidentSportsPage, { type SportsTab } from './ResidentSportsPage';
 import ResidentEducationPage from './ResidentEducationPage';
 import ResidentMarketplaceExtPage from './features/resident/ResidentMarketplaceExtPage';
 import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAccessPage';
@@ -179,6 +180,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'household'
               : location.pathname === '/wellness' || location.pathname === '/wellness-basket'
                 ? 'wellness'
+              : location.pathname === '/sports' || location.pathname.startsWith('/sports/')
+                ? 'sports-tournaments'
               : location.pathname.startsWith('/academy')
                 ? 'academy'
               : location.pathname === '/school-bus'
@@ -219,6 +222,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'notices', label: 'Announcements', href: '/notices' },
       { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
+      { id: 'sports-tournaments', label: 'Sports & Tournaments', href: '/sports' },
       { id: 'education', label: 'School & Parent Portal', href: '/education' },
       { id: 'school-bus', label: 'School Bus', href: '/school-bus' },
       { id: 'academy', label: 'Community Academy', href: '/academy', disabled: !canViewAcademy },
@@ -332,6 +336,13 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/vouchers" element={<ResidentMoneyMobilityPage />} />
         <Route path="/wellness" element={<ResidentWellnessPage />} />
         <Route path="/wellness-basket" element={<ResidentWellnessPage />} />
+        <Route path="/sports" element={<ResidentSportsPage initialTab="tournaments" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
+        <Route path="/sports/tournaments" element={<ResidentSportsPage initialTab="tournaments" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
+        <Route path="/sports/sessions" element={<ResidentSportsPage initialTab="sessions" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
+        <Route path="/sports/schedule" element={<ResidentSportsPage initialTab="sessions" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
+        <Route path="/sports/trainers" element={<ResidentSportsPage initialTab="trainers" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
+        <Route path="/sports/my-sports" element={<ResidentSportsPage initialTab="profile" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
+        <Route path="/sports/live" element={<ResidentSportsPage initialTab="live" onTabChange={(next: SportsTab) => navigate(next === 'tournaments' ? '/sports' : next === 'profile' ? '/sports/my-sports' : `/sports/${next}`)} />} />
         <Route path="/academy" element={canViewAcademy ? <ResidentAcademyPage user={user} /> : <FeatureUnavailable title="Community Academy" />} />
         <Route path="/education" element={<ResidentEducationPage initialTab="parent" />} />
         <Route path="/school-bus" element={<ResidentEducationPage initialTab="bus" />} />
