@@ -82,6 +82,9 @@ export default function PublicExplorePortal() {
   const [city, setCity] = useState(parsed.city ?? '');
   const [area, setArea] = useState('');
   const [type, setType] = useState(parsed.type ?? '');
+  const [radiusKm, setRadiusKm] = useState('15');
+  const [nearbyActive, setNearbyActive] = useState(false);
+  const [geoStatus, setGeoStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [listings, setListings] = useState<PublicListing[]>([]);
@@ -106,6 +109,47 @@ export default function PublicExplorePortal() {
       setLoading(false);
     }
   }, [query, city, area, type]);
+
+  const fetchNearby = useCallback(async (lat: number, lng: number, radius: string) => {
+    setLoading(true);
+    setError('');
+    setNearbyActive(true);
+    try {
+      const params = new URLSearchParams({
+        lat: String(lat),
+        lng: String(lng),
+        radiusKm: radius || '15',
+      });
+      if (type) params.set('type', type);
+      const res = await api.get<ExploreResponse>(`/public/v1/explore/nearby?${params.toString()}`);
+      setListings(res?.results ?? []);
+      setGeoStatus(`Showing public listings within ${radius || '15'} km of your location.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load nearby public listings.');
+    } finally {
+      setLoading(false);
+    }
+  }, [type]);
+
+  function handleUseMyLocation() {
+    setError('');
+    setGeoStatus('');
+    if (!navigator.geolocation) {
+      setError('Location services are not available in this browser. Filter by city or area instead.');
+      return;
+    }
+    setLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        void fetchNearby(pos.coords.latitude, pos.coords.longitude, radiusKm);
+      },
+      () => {
+        setLoading(false);
+        setError('Could not access your location. Allow location permission or search by city/area.');
+      },
+      { timeout: 10000 },
+    );
+  }
 
   useEffect(() => {
     if (parsed.listingId) {
@@ -191,6 +235,8 @@ export default function PublicExplorePortal() {
           className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
+            setNearbyActive(false);
+            setGeoStatus('');
             void fetchList();
           }}
         >
@@ -206,6 +252,38 @@ export default function PublicExplorePortal() {
           </select>
           <Button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</Button>
         </form>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <select
+            aria-label="Nearby radius"
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            value={radiusKm}
+            onChange={(e) => setRadiusKm(e.target.value)}
+          >
+            <option value="5">Within 5 km</option>
+            <option value="15">Within 15 km</option>
+            <option value="30">Within 30 km</option>
+            <option value="50">Within 50 km</option>
+          </select>
+          <Button type="button" size="sm" variant="secondary" disabled={loading} onClick={handleUseMyLocation}>
+            Use my location
+          </Button>
+          {nearbyActive ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setNearbyActive(false);
+                setGeoStatus('');
+                void fetchList();
+              }}
+            >
+              Clear location
+            </Button>
+          ) : null}
+          {geoStatus ? <span className="text-xs text-emerald-700">{geoStatus}</span> : null}
+        </div>
 
         {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
 
