@@ -136,17 +136,41 @@ interface JoinSocietyRequestView {
   createdAt?: string | null;
 }
 
+interface EventRegistrationActivity {
+  id: number;
+  communityId?: number | null;
+  programId?: number | null;
+  title?: string | null;
+  headCount?: number | null;
+  status?: string | null;
+  registeredAt?: string | null;
+}
+
+interface FacilityBookingActivity {
+  id: number;
+  bookingNumber?: string | null;
+  resourceName?: string | null;
+  bookingDate?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  status?: string | null;
+}
+
 interface ActivityResponse {
   counts: {
     pendingInvitations: number;
     activeCircles: number;
     freshOrders: number;
     openPlaySessions?: number;
+    eventRegistrations?: number;
+    facilityBookings?: number;
     savedAddresses?: number;
   };
   pendingInvitations: CircleInvitation[];
   freshOrders: Array<Record<string, unknown>>;
   openPlaySessions?: OpenPlayActivity[];
+  eventRegistrations?: EventRegistrationActivity[];
+  facilityBookings?: FacilityBookingActivity[];
 }
 
 const EXPLORE_TYPES = ['', 'EVENT', 'SPORTS', 'MARKETPLACE', 'FRESH_PRODUCT', 'SERVICE'];
@@ -658,6 +682,14 @@ export default function StandaloneMyManaHub({
                   <p className="mt-1 text-2xl font-semibold">{activity?.counts.openPlaySessions ?? 0}</p>
                 </CardContent></Card>
                 <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Event registrations</p>
+                  <p className="mt-1 text-2xl font-semibold">{activity?.counts.eventRegistrations ?? 0}</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
+                  <p className="text-xs text-slate-500">Facility bookings</p>
+                  <p className="mt-1 text-2xl font-semibold">{activity?.counts.facilityBookings ?? 0}</p>
+                </CardContent></Card>
+                <Card><CardContent className="p-5">
                   <p className="text-xs text-slate-500">Saved addresses</p>
                   <p className="mt-1 text-2xl font-semibold">{activity?.counts.savedAddresses ?? 0}</p>
                 </CardContent></Card>
@@ -728,6 +760,52 @@ export default function StandaloneMyManaHub({
                   )}
                 </CardContent>
               </Card>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardContent className="space-y-3 p-5">
+                    <h2 className="font-semibold">Event registrations</h2>
+                    {(activity?.eventRegistrations ?? []).length === 0 ? (
+                      <EmptyState title="No event registrations yet" description="Community events and activities you register for appear here." />
+                    ) : (
+                      <div className="divide-y rounded-lg border">
+                        {activity!.eventRegistrations!.map((reg) => (
+                          <div key={reg.id} className="flex items-center justify-between gap-2 p-3.5">
+                            <div>
+                              <p className="font-medium text-slate-900">{reg.title || `Registration #${reg.id}`}</p>
+                              <p className="text-xs text-slate-500">Guests: {reg.headCount ?? 1}</p>
+                            </div>
+                            <Badge variant="default">{reg.status || 'CONFIRMED'}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="space-y-3 p-5">
+                    <h2 className="font-semibold">Facility bookings</h2>
+                    {(activity?.facilityBookings ?? []).length === 0 ? (
+                      <EmptyState title="No facility bookings yet" description="Clubhouse, court, and amenity bookings appear here." />
+                    ) : (
+                      <div className="divide-y rounded-lg border">
+                        {activity!.facilityBookings!.map((bk) => (
+                          <div key={bk.id} className="flex items-center justify-between gap-2 p-3.5">
+                            <div>
+                              <p className="font-medium text-slate-900">{bk.resourceName || bk.bookingNumber || `Booking #${bk.id}`}</p>
+                              <p className="text-xs text-slate-500">
+                                {[bk.bookingDate, bk.startTime].filter(Boolean).join(' · ') || bk.bookingNumber || ''}
+                              </p>
+                            </div>
+                            <Badge variant="default">{bk.status || 'CONFIRMED'}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
 
               <Card>
                 <CardContent className="space-y-4 p-5">
