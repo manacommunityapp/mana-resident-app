@@ -170,6 +170,15 @@ export default function StandaloneMyManaHub({
   const [joinSaving, setJoinSaving] = useState(false);
   const [joinError, setJoinError] = useState('');
   const [joinNotice, setJoinNotice] = useState('');
+  const [circleForm, setCircleForm] = useState({
+    name: '',
+    categoryCode: 'GENERAL_SOCIAL',
+    privacyType: 'PRIVATE',
+    description: '',
+  });
+  const [circleSaving, setCircleSaving] = useState(false);
+  const [circleError, setCircleError] = useState('');
+  const [circleNotice, setCircleNotice] = useState('');
   const [actLoading, setActLoading] = useState(false);
   const [actError, setActError] = useState('');
 
@@ -338,6 +347,29 @@ export default function StandaloneMyManaHub({
       await loadActivity();
     } catch (cause) {
       setJoinError(cause instanceof Error ? cause.message : 'Could not withdraw join request.');
+    }
+  }
+
+  async function handleCreateCircle(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCircleSaving(true);
+    setCircleError('');
+    setCircleNotice('');
+    try {
+      await api.post('/v1/social/circles', {
+        name: circleForm.name.trim(),
+        categoryCode: circleForm.categoryCode,
+        privacyType: circleForm.privacyType,
+        description: circleForm.description.trim() || undefined,
+        allowExternalMembers: true,
+      });
+      setCircleForm({ name: '', categoryCode: 'GENERAL_SOCIAL', privacyType: 'PRIVATE', description: '' });
+      setCircleNotice('Circle created.');
+      await loadActivity();
+    } catch (cause) {
+      setCircleError(cause instanceof Error ? cause.message : 'Could not create circle.');
+    } finally {
+      setCircleSaving(false);
     }
   }
 
@@ -651,6 +683,43 @@ export default function StandaloneMyManaHub({
                       ))}
                     </div>
                   )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <div>
+                    <h2 className="font-semibold">Create a personal circle</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Start a private or invite-only group for sports, hobbies, reading, or friends — no residential society required.
+                    </p>
+                  </div>
+                  <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(e) => void handleCreateCircle(e)}>
+                    <Input required minLength={2} maxLength={150} placeholder="Circle name" value={circleForm.name} onChange={(e) => setCircleForm((f) => ({ ...f, name: e.target.value }))} />
+                    <select
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      value={circleForm.categoryCode}
+                      onChange={(e) => setCircleForm((f) => ({ ...f, categoryCode: e.target.value }))}
+                    >
+                      <option value="GENERAL_SOCIAL">General Social</option>
+                      <option value="SPORTS_FITNESS">Sports &amp; Fitness</option>
+                      <option value="HOBBY_LEARNING">Hobby &amp; Learning</option>
+                      <option value="KITTY_PARTY">Kitty Party</option>
+                    </select>
+                    <select
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      value={circleForm.privacyType}
+                      onChange={(e) => setCircleForm((f) => ({ ...f, privacyType: e.target.value }))}
+                    >
+                      <option value="PRIVATE">Private</option>
+                      <option value="INVITE_ONLY">Invite only</option>
+                      <option value="COMMUNITY_PUBLIC">Public</option>
+                    </select>
+                    <Input maxLength={500} placeholder="Short description (optional)" value={circleForm.description} onChange={(e) => setCircleForm((f) => ({ ...f, description: e.target.value }))} />
+                    <Button type="submit" disabled={circleSaving}>{circleSaving ? 'Creating…' : 'Create circle'}</Button>
+                  </form>
+                  {circleError ? <NotificationBanner variant="error">{circleError}</NotificationBanner> : null}
+                  {circleNotice ? <NotificationBanner variant="success">{circleNotice}</NotificationBanner> : null}
                 </CardContent>
               </Card>
 
