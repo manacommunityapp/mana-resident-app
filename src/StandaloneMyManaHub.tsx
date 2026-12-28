@@ -278,6 +278,8 @@ export default function StandaloneMyManaHub({
   const [selectedChildId, setSelectedChildId] = useState<number | null>(null);
   const [childAttendance, setChildAttendance] = useState<Array<Record<string, unknown>>>([]);
   const [childAcademics, setChildAcademics] = useState<Array<Record<string, unknown>>>([]);
+  const [childFeeInvoices, setChildFeeInvoices] = useState<Array<Record<string, unknown>>>([]);
+  const [childFeePayments, setChildFeePayments] = useState<Array<Record<string, unknown>>>([]);
   const [childDetailLoading, setChildDetailLoading] = useState(false);
   const [childDetailError, setChildDetailError] = useState('');
   const [designerQuery, setDesignerQuery] = useState('');
@@ -414,12 +416,23 @@ export default function StandaloneMyManaHub({
     setChildDetailLoading(true);
     setChildDetailError('');
     try {
-      const [attRes, acadRes] = await Promise.all([
+      const [attRes, acadRes, feeRes] = await Promise.allSettled([
         api.get<Array<Record<string, unknown>>>(`/education/parents/me/children/${studentId}/attendance`),
         api.get<Array<Record<string, unknown>>>(`/education/parents/me/children/${studentId}/academics`),
+        api.get<{ invoices?: Array<Record<string, unknown>>; payments?: Array<Record<string, unknown>> }>(`/education/parents/me/children/${studentId}/fees`),
       ]);
-      setChildAttendance(Array.isArray(attRes) ? attRes : []);
-      setChildAcademics(Array.isArray(acadRes) ? acadRes : []);
+      setChildAttendance(attRes.status === 'fulfilled' && Array.isArray(attRes.value) ? attRes.value : []);
+      setChildAcademics(acadRes.status === 'fulfilled' && Array.isArray(acadRes.value) ? acadRes.value : []);
+      if (feeRes.status === 'fulfilled' && feeRes.value) {
+        setChildFeeInvoices(Array.isArray(feeRes.value.invoices) ? feeRes.value.invoices : []);
+        setChildFeePayments(Array.isArray(feeRes.value.payments) ? feeRes.value.payments : []);
+      } else {
+        setChildFeeInvoices([]);
+        setChildFeePayments([]);
+      }
+      if (attRes.status === 'rejected' && acadRes.status === 'rejected') {
+        setChildDetailError('Could not load student attendance and grades.');
+      }
     } catch (cause) {
       setChildDetailError(cause instanceof Error ? cause.message : 'Could not load student attendance and grades.');
     } finally {
@@ -1312,6 +1325,41 @@ export default function StandaloneMyManaHub({
                                   <Badge variant="default">{String(r.grade ?? (r.score != null ? `${r.score}/${r.maximum_score ?? 100}` : 'RECORDED'))}</Badge>
                                 </div>
                               ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="space-y-2 rounded-lg border border-slate-200 p-3.5 md:col-span-2">
+                          <p className="text-sm font-semibold text-slate-900">Fee Invoices &amp; Receipts</p>
+                          {childFeeInvoices.length === 0 && childFeePayments.length === 0 ? (
+                            <p className="text-xs text-slate-500">No fee invoices or payment receipts yet.</p>
+                          ) : (
+                            <div className="grid gap-3 md:grid-cols-2">
+                              <div className="divide-y text-sm">
+                                {childFeeInvoices.slice(0, 6).map((inv, i) => (
+                                  <div key={String(inv.id ?? i)} className="flex items-center justify-between gap-2 py-1.5">
+                                    <div>
+                                      <p className="font-medium text-slate-900">
+                                        {String(inv.academic_year ?? inv.academicYear ?? 'Fee Invoice')}
+                                      </p>
+                                      <p className="text-xs text-slate-500">
+                                        Net ₹{String(inv.net_amount ?? inv.netAmount ?? 0)} · Paid ₹{String(inv.paid_amount ?? inv.paidAmount ?? 0)}
+                                      </p>
+                                    </div>
+                                    <Badge variant="default">{String(inv.status ?? 'ISSUED')}</Badge>
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="divide-y text-sm">
+                                {childFeePayments.slice(0, 6).map((pmt, i) => (
+                                  <div key={String(pmt.id ?? i)} className="flex items-center justify-between gap-2 py-1.5">
+                                    <div>
+                                      <p className="font-medium text-slate-900">₹{String(pmt.amount ?? 0)} · {String(pmt.method ?? 'PAYMENT')}</p>
+                                      <p className="text-xs text-slate-500">Ref: {String(pmt.reference ?? '-')}</p>
+                                    </div>
+                                    <Badge variant="default">{String(pmt.status ?? 'VERIFIED')}</Badge>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           )}
                         </div>
