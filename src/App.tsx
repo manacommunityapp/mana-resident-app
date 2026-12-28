@@ -44,6 +44,7 @@ import ResidentDealsPage, { type DealsTab } from './ResidentDealsPage';
 import ResidentEducationPage from './ResidentEducationPage';
 import ResidentMarketplaceExtPage from './features/resident/ResidentMarketplaceExtPage';
 import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAccessPage';
+import ResidentMoveAndGroupInvitesPage from './features/resident/ResidentMoveAndGroupInvitesPage';
 import ResidentPersonalFinancePage from './features/resident/ResidentPersonalFinancePage';
 import ResidentTravelHubPage from './features/resident/ResidentTravelHubPage';
 import ResidentHealthSafetyPage from './features/resident/ResidentHealthSafetyPage';
@@ -127,6 +128,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
           ? 'events'
           : location.pathname === '/visitors' || location.pathname === '/amenity-access' || location.pathname === '/events/registration' || location.pathname === '/events/schedule'
             ? 'visitors-access'
+          : location.pathname === '/move-requests' || location.pathname === '/visitors/group-invites' || location.pathname === '/visitors/group-invite'
+            ? 'move-group-invites'
           : location.pathname === '/community-hub'
             ? 'community-hub'
           : location.pathname === '/facilities'
@@ -231,6 +234,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'social', label: 'Social & Chat', href: '/social' },
       { id: 'community-hub', label: 'Forums, Polls & Services', href: '/community-hub' },
       { id: 'visitors-access', label: 'Visitors & Gate Passes', href: '/visitors' },
+      { id: 'move-group-invites', label: 'Move-In & Group Invites', href: '/move-requests' },
       { id: 'notices', label: 'Announcements', href: '/notices' },
       { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
@@ -303,6 +307,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     >
       <Routes>
         <Route path="/visitors" element={<ResidentVisitorsAccessPage initialTab="visitors" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/move-requests" element={<ResidentMoveAndGroupInvitesPage initialTab="move-requests" />} />
+        <Route path="/visitors/group-invites" element={<ResidentMoveAndGroupInvitesPage initialTab="group-invites" />} />
+        <Route path="/visitors/group-invite" element={<ResidentMoveAndGroupInvitesPage initialTab="group-invites" />} />
         <Route path="/events/registration" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/events/schedule" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/amenity-access" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
