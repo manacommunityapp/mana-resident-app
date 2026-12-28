@@ -13,6 +13,7 @@ import {
   StatCard,
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { unavailableReason } from './lib/availability';
 
 export type DealsTab = 'offers' | 'claims' | 'demand' | 'loyalty';
 
@@ -57,6 +58,7 @@ export default function ResidentDealsPage({
   const [pools, setPools] = useState<AnyRec[]>([]);
   const [loyaltyPrograms, setLoyaltyPrograms] = useState<AnyRec[]>([]);
   const [loyaltyInfo, setLoyaltyInfo] = useState<AnyRec | null>(null);
+  const [loyaltyError, setLoyaltyError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -85,10 +87,18 @@ export default function ResidentDealsPage({
     if (fsRes.status === 'fulfilled') setFlashSales(asList(fsRes.value));
     if (cRes.status === 'fulfilled') setClaims(asList(cRes.value));
     if (pRes.status === 'fulfilled') setPools(asList(pRes.value));
-    if (lpRes.status === 'fulfilled') setLoyaltyPrograms(asList(lpRes.value));
+    if (lpRes.status === 'fulfilled') {
+      setLoyaltyPrograms(asList(lpRes.value));
+      setLoyaltyError(null);
+    } else {
+      setLoyaltyPrograms([]);
+      setLoyaltyError(unavailableReason(lpRes.reason, 'Loyalty & Rewards'));
+    }
     if (liRes.status === 'fulfilled' && liRes.value && typeof liRes.value === 'object') {
       const val = liRes.value as AnyRec;
       setLoyaltyInfo(val.data && typeof val.data === 'object' ? (val.data as AnyRec) : val);
+    } else {
+      setLoyaltyInfo(null);
     }
     setLoading(false);
   }, []);
@@ -285,7 +295,9 @@ export default function ResidentDealsPage({
           <Card>
             <CardHeader><CardTitle>Loyalty Programs ({loyaltyPrograms.length})</CardTitle></CardHeader>
             <CardContent className="space-y-2">
-              {loyaltyPrograms.length === 0 ? (
+              {loyaltyError ? (
+                <EmptyState title="Loyalty & Rewards unavailable" description={loyaltyError} />
+              ) : loyaltyPrograms.length === 0 ? (
                 <EmptyState title="No loyalty programs active" description="Partner reward programs appear here once launched." />
               ) : (
                 loyaltyPrograms.map((prog, idx) => (

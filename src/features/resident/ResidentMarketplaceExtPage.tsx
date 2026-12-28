@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { unavailableReason } from '../../lib/availability';
 
 const ext = createPortalModulesApi(api);
 
@@ -33,6 +34,7 @@ export default function ResidentMarketplaceExtPage({
   const [deals, setDeals] = useState<PortalRecord[]>([]);
   const [demand, setDemand] = useState<PortalRecord[]>([]);
   const [auctions, setAuctions] = useState<PortalRecord[]>([]);
+  const [auctionsError, setAuctionsError] = useState<string | null>(null);
   const [bazaarEvents, setBazaarEvents] = useState<PortalRecord[]>([]);
   const [stalls, setStalls] = useState<PortalRecord[]>([]);
 
@@ -68,7 +70,13 @@ export default function ResidentMarketplaceExtPage({
       if (results[2].status === 'fulfilled') setGroupOrders(results[2].value);
       if (results[3].status === 'fulfilled') setDeals(results[3].value);
       if (results[4].status === 'fulfilled') setDemand(results[4].value);
-      if (results[5].status === 'fulfilled') setAuctions(results[5].value);
+      if (results[5].status === 'fulfilled') {
+        setAuctions(results[5].value);
+        setAuctionsError(null);
+      } else {
+        setAuctions([]);
+        setAuctionsError(unavailableReason(results[5].reason, 'Live Auctions'));
+      }
       if (results[6].status === 'fulfilled') setBazaarEvents(results[6].value);
     } finally {
       setLoading(false);
@@ -266,6 +274,9 @@ export default function ResidentMarketplaceExtPage({
       )}
 
       {!loading && tab === 'auctions' && (
+        auctionsError ? (
+          <Card><CardContent className="p-6"><EmptyState title="Live Auctions unavailable" description={auctionsError} /></CardContent></Card>
+        ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {auctions.length === 0 ? <EmptyState title="No active auctions" description="Live community item auctions will show up here." /> : auctions.map((auc, idx) => {
             const id = String(auc.id ?? idx);
@@ -286,6 +297,7 @@ export default function ResidentMarketplaceExtPage({
             );
           })}
         </div>
+        )
       )}
 
       {!loading && tab === 'bazaar' && (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { unavailableReason } from '../../lib/availability';
 
 const ext = createPortalModulesApi(api);
 type ExtTab = 'forum' | 'polls-surveys' | 'home-services' | 'dining-grocery' | 'sports' | 'family-privacy';
@@ -28,6 +29,7 @@ export default function ResidentCommunityExtPage({
 
   const [posts, setPosts] = useState<PortalRecord[]>([]);
   const [polls, setPolls] = useState<PortalRecord[]>([]);
+  const [pollsError, setPollsError] = useState<string | null>(null);
   const [surveys, setSurveys] = useState<PortalRecord[]>([]);
   const [staffList, setStaffList] = useState<PortalRecord[]>([]);
   const [packages, setPackages] = useState<PortalRecord[]>([]);
@@ -63,7 +65,13 @@ export default function ResidentCommunityExtPage({
         ext.listMyDataRightsRequests(),
       ]);
       if (res[0].status === 'fulfilled') setPosts(res[0].value);
-      if (res[1].status === 'fulfilled') setPolls(res[1].value);
+      if (res[1].status === 'fulfilled') {
+        setPolls(res[1].value);
+        setPollsError(null);
+      } else {
+        setPolls([]);
+        setPollsError(unavailableReason(res[1].reason, 'Polls'));
+      }
       if (res[2].status === 'fulfilled') setSurveys(res[2].value);
       if (res[3].status === 'fulfilled') setStaffList(res[3].value);
       if (res[4].status === 'fulfilled') setPackages(res[4].value);
@@ -162,7 +170,7 @@ export default function ResidentCommunityExtPage({
           <Card>
             <CardHeader><CardTitle>Community Polls</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              {polls.length === 0 ? <EmptyState title="No active polls" description="Open resident votes show here." /> : polls.map((poll, idx) => (
+              {pollsError ? <EmptyState title="Polls unavailable" description={pollsError} /> : polls.length === 0 ? <EmptyState title="No active polls" description="Open resident votes show here." /> : polls.map((poll, idx) => (
                 <div key={String(poll.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                   <div><p className="font-semibold">{textOf(poll, 'question', 'title')}</p><p className="text-xs text-slate-500">Status: {textOf(poll, 'status')}</p></div>
                   <Button size="sm" disabled={busy} onClick={() => void runAction('Vote recorded.', () => ext.votePoll(String(poll.id ?? idx), { optionIndex: 0 }))}>Vote Option 1</Button>

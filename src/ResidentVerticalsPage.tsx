@@ -10,6 +10,7 @@ import type {
 } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { unavailableReason } from './lib/availability';
 import ResidentFoodDiningPanel from './ResidentFoodDiningPanel';
 
 const eco = createEcosystemApi(api);
@@ -19,6 +20,7 @@ type Tab = 'jewellery' | 'interiors' | 'food' | 'pets-vehicles';
 export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [jewellers, setJewellers] = useState<JewelleryVendorSummary[]>([]);
+  const [jewelleryError, setJewelleryError] = useState<string | null>(null);
   const [designers, setDesigners] = useState<InteriorDesignerSummary[]>([]);
   const [plans, setPlans] = useState<FoodMealPlanSummary[]>([]);
   const [dining, setDining] = useState<DiningEventSummary[]>([]);
@@ -35,20 +37,26 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [jw, id, mp, de, pt, vh] = await Promise.all([
-        eco.getNearbyJewelleryVendors().catch(() => []),
-        eco.getInteriorDesigners().catch(() => []),
-        eco.getFoodMealPlans().catch(() => []),
-        eco.getDiningEvents().catch(() => []),
-        eco.getMyPets().catch(() => []),
-        eco.getMyVehicles().catch(() => []),
+      const [jwRes, idRes, mpRes, deRes, ptRes, vhRes] = await Promise.allSettled([
+        eco.getNearbyJewelleryVendors(),
+        eco.getInteriorDesigners(),
+        eco.getFoodMealPlans(),
+        eco.getDiningEvents(),
+        eco.getMyPets(),
+        eco.getMyVehicles(),
       ]);
-      setJewellers(Array.isArray(jw) ? jw : []);
-      setDesigners(Array.isArray(id) ? id : []);
-      setPlans(Array.isArray(mp) ? mp : []);
-      setDining(Array.isArray(de) ? de : []);
-      setPets(Array.isArray(pt) ? pt : []);
-      setVehicles(Array.isArray(vh) ? vh : []);
+      if (jwRes.status === 'fulfilled') {
+        setJewellers(Array.isArray(jwRes.value) ? jwRes.value : []);
+        setJewelleryError(null);
+      } else {
+        setJewellers([]);
+        setJewelleryError(unavailableReason(jwRes.reason, 'Jewellery'));
+      }
+      setDesigners(idRes.status === 'fulfilled' && Array.isArray(idRes.value) ? idRes.value : []);
+      setPlans(mpRes.status === 'fulfilled' && Array.isArray(mpRes.value) ? mpRes.value : []);
+      setDining(deRes.status === 'fulfilled' && Array.isArray(deRes.value) ? deRes.value : []);
+      setPets(ptRes.status === 'fulfilled' && Array.isArray(ptRes.value) ? ptRes.value : []);
+      setVehicles(vhRes.status === 'fulfilled' && Array.isArray(vhRes.value) ? vhRes.value : []);
     } finally {
       setLoading(false);
     }
@@ -126,7 +134,7 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
       {loading ? <div className="grid min-h-36 place-items-center"><Spinner label="Loading vertical services" /></div> : null}
 
       {!loading && tab === 'jewellery' ? (
-        jewellers.length === 0 ? <EmptyState title="No jewellers nearby" description="Verified community jewellers will appear here." /> : (
+        jewelleryError ? <EmptyState title="Jewellery unavailable" description={jewelleryError} /> : jewellers.length === 0 ? <EmptyState title="No jewellers nearby" description="Verified community jewellers will appear here." /> : (
           <div className="grid gap-4 md:grid-cols-2">
             {jewellers.map((j) => (
               <Card key={j.id}><CardContent className="space-y-2 p-5">

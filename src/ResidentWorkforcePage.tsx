@@ -3,6 +3,7 @@ import { createWorkforceApi } from '@manacommunityapp/api-sdk';
 import type { MwJobApplication, MwJobListing, MwPoolApplication, MwPoolListing, MwSkillPassport } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, DataTable, FormField, Input, Modal, NotificationBanner, PageHeader, Select, Spinner, Textarea } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { unavailableReason } from './lib/availability';
 
 const wf = createWorkforceApi(api);
 
@@ -14,6 +15,7 @@ export default function ResidentWorkforcePage() {
   const [poolShifts, setPoolShifts] = useState<MwPoolListing[]>([]);
   const [poolApps, setPoolApps] = useState<MwPoolApplication[]>([]);
   const [passport, setPassport] = useState<MwSkillPassport | null>(null);
+  const [passportError, setPassportError] = useState<string | null>(null);
   const [profile, setProfile] = useState({ bio: '', location: '', preferredRoles: '', availability: 'PART_TIME' as MwSkillPassport['availability'], isPublic: false });
   const [skillName, setSkillName] = useState('');
   const [applyTarget, setApplyTarget] = useState<MwJobListing | null>(null);
@@ -25,26 +27,32 @@ export default function ResidentWorkforcePage() {
   async function refresh() {
     setLoading(true);
     try {
-      const [jobsRes, jobAppsRes, poolRes, poolAppsRes, passRes] = await Promise.all([
-        wf.getCommunityJobs(search.trim() || undefined).catch(() => []),
-        wf.getMyJobApplications().catch(() => []),
-        wf.browseOpenPoolListings().catch(() => []),
-        wf.getMyPoolApplications().catch(() => []),
-        wf.getMyPassport().catch(() => null),
+      const [jobsRes, jobAppsRes, poolRes, poolAppsRes, passRes] = await Promise.allSettled([
+        wf.getCommunityJobs(search.trim() || undefined),
+        wf.getMyJobApplications(),
+        wf.browseOpenPoolListings(),
+        wf.getMyPoolApplications(),
+        wf.getMyPassport(),
       ]);
-      setJobs(jobsRes);
-      setJobApps(jobAppsRes);
-      setPoolShifts(poolRes);
-      setPoolApps(poolAppsRes);
-      setPassport(passRes);
-      if (passRes) {
-        setProfile({
-          bio: passRes.bio ?? '',
-          location: passRes.location ?? '',
-          preferredRoles: passRes.preferredRoles ?? '',
-          availability: passRes.availability ?? 'UNAVAILABLE',
-          isPublic: passRes.isPublic ?? false,
-        });
+      setJobs(jobsRes.status === 'fulfilled' ? jobsRes.value : []);
+      setJobApps(jobAppsRes.status === 'fulfilled' ? jobAppsRes.value : []);
+      setPoolShifts(poolRes.status === 'fulfilled' ? poolRes.value : []);
+      setPoolApps(poolAppsRes.status === 'fulfilled' ? poolAppsRes.value : []);
+      if (passRes.status === 'fulfilled') {
+        setPassport(passRes.value);
+        setPassportError(null);
+        if (passRes.value) {
+          setProfile({
+            bio: passRes.value.bio ?? '',
+            location: passRes.value.location ?? '',
+            preferredRoles: passRes.value.preferredRoles ?? '',
+            availability: passRes.value.availability ?? 'UNAVAILABLE',
+            isPublic: passRes.value.isPublic ?? false,
+          });
+        }
+      } else {
+        setPassport(null);
+        setPassportError(unavailableReason(passRes.reason, 'Skill Passport'));
       }
     } finally {
       setLoading(false);
@@ -223,6 +231,9 @@ export default function ResidentWorkforcePage() {
 
       {tab === 'passport' ? (
         <div className="space-y-6">
+          {passportError ? (
+            <NotificationBanner variant="error">{passportError}</NotificationBanner>
+          ) : null}
           <Card>
             <CardContent className="p-5">
               <form className="space-y-4" onSubmit={handleSavePassport}>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { unavailableReason } from '../../lib/availability';
 
 const ext = createPortalModulesApi(api);
 
@@ -16,9 +17,11 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
 }
 
 export default function ResidentVisitorsAccessPage({
+  communityId,
   initialTab = 'visitors',
   canViewChildExitDashboard = false,
 }: {
+  communityId?: number;
   initialTab?: VisitorsAccessTab;
   canViewChildExitDashboard?: boolean;
 }) {
@@ -38,6 +41,8 @@ export default function ResidentVisitorsAccessPage({
   const [eventsDash, setEventsDash] = useState<PortalRecord>({});
   const [passesSummary, setPassesSummary] = useState<PortalRecord>({});
 
+  const [visitorsError, setVisitorsError] = useState<string | null>(null);
+  const [passesError, setPassesError] = useState<string | null>(null);
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitorPurpose, setVisitorPurpose] = useState('Guest Visit');
@@ -58,18 +63,34 @@ export default function ResidentVisitorsAccessPage({
         ext.listWhitelist(),
         ext.listParcels(),
         ext.listVehicleHistory(),
-        ext.listVisitorVehiclePasses(),
+        communityId
+          ? api.get<PortalRecord[]>(`/vehicles/visitor-passes?communityId=${encodeURIComponent(String(communityId))}`)
+          : Promise.reject(new Error('Community context is required to load visitor vehicle passes.')),
         canViewChildExitDashboard ? ext.getChildExitDashboard() : Promise.resolve({ requests: [] }),
         ext.listMyAmenityInvites(),
         ext.getResidentEventsDashboard(),
         ext.getResidentPassesSummary(),
       ]);
-      if (res[0].status === 'fulfilled') setMyVisitors(res[0].value);
+      if (res[0].status === 'fulfilled') {
+        setMyVisitors(res[0].value);
+        setVisitorsError(null);
+      } else {
+        setMyVisitors([]);
+        setVisitorsError(unavailableReason(res[0].reason, 'Visitors'));
+      }
       if (res[1].status === 'fulfilled') setPendingVisitors(res[1].value);
+      else setPendingVisitors([]);
       if (res[2].status === 'fulfilled') setWhitelist(res[2].value);
+      else setWhitelist([]);
       if (res[3].status === 'fulfilled') setParcels(res[3].value);
       if (res[4].status === 'fulfilled') setVehicleHistory(res[4].value);
-      if (res[5].status === 'fulfilled') setVisitorPasses(res[5].value);
+      if (res[5].status === 'fulfilled') {
+        setVisitorPasses(Array.isArray(res[5].value) ? res[5].value : []);
+        setPassesError(null);
+      } else {
+        setVisitorPasses([]);
+        setPassesError(unavailableReason(res[5].reason, 'Visitor vehicle passes'));
+      }
       if (res[6].status === 'fulfilled') setChildExit(res[6].value);
       if (res[7].status === 'fulfilled') setAmenityInvites(res[7].value);
       if (res[8].status === 'fulfilled') setEventsDash(res[8].value);
@@ -77,7 +98,7 @@ export default function ResidentVisitorsAccessPage({
     } finally {
       setLoading(false);
     }
-  }, [canViewChildExitDashboard]);
+  }, [canViewChildExitDashboard, communityId]);
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 
@@ -135,6 +156,9 @@ export default function ResidentVisitorsAccessPage({
       {loading ? <div className="grid min-h-40 place-items-center"><Spinner label="Loading security & access hub" /></div> : null}
 
       {!loading && tab === 'visitors' && (
+        visitorsError ? (
+          <Card><CardContent className="p-6"><EmptyState title="Visitors module unavailable" description={visitorsError} /></CardContent></Card>
+        ) : (
         <div className="space-y-4">
           <Card>
             <CardHeader><CardTitle>Pre-Approve Visitor</CardTitle></CardHeader>
@@ -186,6 +210,7 @@ export default function ResidentVisitorsAccessPage({
             </CardContent>
           </Card>
         </div>
+        )
       )}
 
       {!loading && tab === 'whitelist' && (
@@ -232,16 +257,23 @@ export default function ResidentVisitorsAccessPage({
           <Card>
             <CardHeader><CardTitle>Vehicle Passes & Gate Entries</CardTitle></CardHeader>
             <CardContent className="space-y-3">
+              {passesError ? (
+                <NotificationBanner variant="error">{passesError}</NotificationBanner>
+              ) : (
               <div className="flex gap-2">
                 <Input placeholder="Plate number (e.g. TS09AB1234)" value={plateNo} onChange={(e) => setPlateNo(e.target.value)} />
                 <Button size="sm" disabled={busy || !plateNo.trim()} onClick={() => void runAction('Visitor vehicle pass issued.', async () => {
-                  await ext.createVisitorVehiclePass({ vehicleNumber: plateNo.trim().toUpperCase() });
+                  await api.post('/vehicles/visitor-passes', {
+                    plateNumber: plateNo.trim().toUpperCase(),
+                    validDate: new Date().toISOString().slice(0, 10),
+                  });
                   setPlateNo('');
                 })}>Issue Pass</Button>
               </div>
+              )}
               {visitorPasses.map((vp, idx) => (
                 <div key={String(vp.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
-                  <span>{textOf(vp, 'vehicleNumber', 'plateNumber')}</span>
+                  <span>{textOf(vp, 'plateNumber', 'vehicleNumber')}</span>
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Pass revoked.', () => ext.deleteVisitorVehiclePass(String(vp.id ?? idx)))}>Revoke</Button>
                 </div>
               ))}

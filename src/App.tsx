@@ -310,7 +310,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       }
     >
       <Routes>
-        <Route path="/visitors" element={<ResidentVisitorsAccessPage initialTab="visitors" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/visitors" element={<ResidentVisitorsAccessPage communityId={user.communityId} initialTab="visitors" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/move-requests" element={<ResidentMoveAndGroupInvitesPage initialTab="move-requests" />} />
         <Route path="/visitors/group-invites" element={<ResidentMoveAndGroupInvitesPage initialTab="group-invites" />} />
         <Route path="/visitors/group-invite" element={<ResidentMoveAndGroupInvitesPage initialTab="group-invites" />} />
@@ -321,9 +321,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/pooja" element={<ResidentExtrasPage initialTab="pooja" />} />
         <Route path="/housie" element={<ResidentExtrasPage initialTab="housie" />} />
         <Route path="/kitty-party/housie" element={<ResidentExtrasPage initialTab="housie" />} />
-        <Route path="/events/registration" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
-        <Route path="/events/schedule" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
-        <Route path="/amenity-access" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/events/registration" element={<ResidentVisitorsAccessPage communityId={user.communityId} initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/events/schedule" element={<ResidentVisitorsAccessPage communityId={user.communityId} initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
+        <Route path="/amenity-access" element={<ResidentVisitorsAccessPage communityId={user.communityId} initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/community-hub" element={<ResidentCommunityExtPage initialTab="forum" canViewPantry={canViewPantry} />} />
         <Route path="/insurance" element={<ResidentInsuranceHubPage />} />
         <Route path="/upi-payments" element={<ResidentPaymentsAiPage initialTab="upi" />} />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { unavailableReason } from '../../lib/availability';
 
 const ext = createPortalModulesApi(api);
 type InsTab = 'catalogue' | 'policies' | 'claims-group' | 'consents';
@@ -25,6 +26,7 @@ export default function ResidentInsuranceHubPage() {
   const [claims, setClaims] = useState<PortalRecord[]>([]);
   const [enquiries, setEnquiries] = useState<PortalRecord[]>([]);
   const [consents, setConsents] = useState<PortalRecord[]>([]);
+  const [disabledError, setDisabledError] = useState<string | null>(null);
 
   const [policyNo, setPolicyNo] = useState('');
   const [providerName, setProviderName] = useState('');
@@ -47,6 +49,13 @@ export default function ResidentInsuranceHubPage() {
       if (res[2].status === 'fulfilled') setClaims(res[2].value);
       if (res[3].status === 'fulfilled') setEnquiries(res[3].value);
       if (res[4].status === 'fulfilled') setConsents(res[4].value);
+      const allFailed = res.every((r) => r.status === 'rejected');
+      if (allFailed) {
+        const firstErr = (res[0] as PromiseRejectedResult).reason;
+        setDisabledError(unavailableReason(firstErr, 'Insurance'));
+      } else {
+        setDisabledError(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -87,11 +96,15 @@ export default function ResidentInsuranceHubPage() {
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
 
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard label="Catalogue Plans" value={catalogue.length} />
-        <StatCard label="Saved Policies" value={policies.length} />
-        <StatCard label="Claims & Group" value={claims.length + enquiries.length} />
-        <StatCard label="Active Consents" value={consents.length} />
+        <StatCard label="Catalogue Plans" value={disabledError ? '—' : catalogue.length} />
+        <StatCard label="Saved Policies" value={disabledError ? '—' : policies.length} />
+        <StatCard label="Claims & Group" value={disabledError ? '—' : claims.length + enquiries.length} />
+        <StatCard label="Active Consents" value={disabledError ? '—' : consents.length} />
       </div>
+
+      {!loading && disabledError ? (
+        <Card><CardContent className="p-6"><EmptyState title="Insurance Hub unavailable" description={disabledError} /></CardContent></Card>
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         {(

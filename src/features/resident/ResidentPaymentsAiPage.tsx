@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { isSwitchedOffError, unavailableReason } from '../../lib/availability';
 
 const ext = createPortalModulesApi(api);
 export type PaymentsAiTab = 'upi' | 'ai-chat' | 'mkit';
@@ -74,11 +75,14 @@ export default function ResidentPaymentsAiPage({ initialTab = 'upi' }: { initial
     setMessages((prev) => [...prev, { role: 'user', text: question }]);
     setBusy(true);
     try {
-      const res = await ext.sendAiChat(question);
+      const res = await api.post<PortalRecord>('/ai/chat', { message: question });
       const reply = textOf(res, 'reply', 'answer', 'message', 'response');
       setMessages((prev) => [...prev, { role: 'assistant', text: reply === '-' ? JSON.stringify(res) : reply }]);
     } catch (err) {
-      setMessages((prev) => [...prev, { role: 'assistant', text: err instanceof Error ? err.message : 'AI service unreachable right now.' }]);
+      const msg = isSwitchedOffError(err)
+        ? 'AI Concierge is currently switched off in this environment.'
+        : unavailableReason(err, 'AI Concierge');
+      setMessages((prev) => [...prev, { role: 'assistant', text: msg }]);
     } finally {
       setBusy(false);
     }
