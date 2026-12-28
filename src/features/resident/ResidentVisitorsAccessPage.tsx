@@ -3,6 +3,7 @@ import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { unavailableReason } from '../../lib/availability';
+import { localDate } from '../../lib/localDate';
 
 const ext = createPortalModulesApi(api);
 
@@ -265,7 +266,7 @@ export default function ResidentVisitorsAccessPage({
                 <Button size="sm" disabled={busy || !plateNo.trim()} onClick={() => void runAction('Visitor vehicle pass issued.', async () => {
                   await api.post('/vehicles/visitor-passes', {
                     plateNumber: plateNo.trim().toUpperCase(),
-                    validDate: new Date().toISOString().slice(0, 10),
+                    validDate: localDate(),
                   });
                   setPlateNo('');
                 })}>Issue Pass</Button>

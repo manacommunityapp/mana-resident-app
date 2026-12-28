@@ -15,6 +15,7 @@ import {
   StatCard,
 } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { unavailableReason } from '../../lib/availability';
 
 export type ResidentExtrasTab = 'tracking' | 'wearables' | 'pooja' | 'housie';
 
@@ -66,6 +67,7 @@ export default function ResidentExtrasPage({
   // Pooja state
   const [poojaTypes, setPoojaTypes] = useState<AnyRec[]>([]);
   const [myPoojas, setMyPoojas] = useState<AnyRec[]>([]);
+  const [myPoojasError, setMyPoojasError] = useState<string | null>(null);
 
   // Housie state
   const [roomCode, setRoomCode] = useState('');
@@ -106,6 +108,7 @@ export default function ResidentExtrasPage({
       setProviders(wRes.status === 'fulfilled' ? asList(wRes.value) : []);
       setPoojaTypes(ptRes.status === 'fulfilled' ? asList(ptRes.value) : []);
       setMyPoojas(mpRes.status === 'fulfilled' ? asList(mpRes.value) : []);
+      setMyPoojasError(mpRes.status === 'rejected' ? unavailableReason(mpRes.reason, 'My Pooja Registrations') : null);
     } finally {
       setLoading(false);
     }
@@ -181,7 +184,7 @@ export default function ResidentExtrasPage({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Connected Wearables" value={providers.filter((p) => String(p.status).toUpperCase() === 'CONNECTED').length} helper={`Total providers: ${providers.length}`} />
         <StatCard label="Pooja Types" value={poojaTypes.length} />
-        <StatCard label="My Pooja Bookings" value={myPoojas.length} />
+        <StatCard label="My Pooja Bookings" value={myPoojasError ? '—' : myPoojas.length} />
         <StatCard label="Active Housie Room" value={activeRoom ? textOf(activeRoom, 'roomCode') : 'None'} />
       </div>
 
@@ -299,16 +302,18 @@ export default function ResidentExtrasPage({
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>My Pooja Registrations ({myPoojas.length})</CardTitle></CardHeader>
+            <CardHeader><CardTitle>My Pooja Registrations{myPoojasError ? '' : ` (${myPoojas.length})`}</CardTitle></CardHeader>
             <CardContent className="space-y-2">
-              {myPoojas.length === 0 ? (
+              {myPoojasError ? (
+                <EmptyState title="Pooja registrations unavailable" description={myPoojasError} />
+              ) : myPoojas.length === 0 ? (
                 <EmptyState title="No pooja registrations yet" description="Your scheduled community pooja bookings appear here." />
               ) : (
                 myPoojas.map((r, idx) => (
                   <div key={String(r.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                     <div>
-                      <p className="font-semibold">{textOf(r, 'poojaName', 'sevaName', 'title')}</p>
-                      <p className="text-xs text-slate-500">{textOf(r, 'poojaDate', 'scheduledDate', 'date')}</p>
+                      <p className="font-semibold">{textOf(r, 'poojaSlotName', 'category')}</p>
+                      <p className="text-xs text-slate-500">{[r.poojaSlotDate, r.poojaSlotTime].filter(Boolean).join(' · ') || '—'}</p>
                     </div>
                     <Badge>{textOf(r, 'status', 'paymentStatus')}</Badge>
                   </div>
