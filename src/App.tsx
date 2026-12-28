@@ -45,6 +45,7 @@ import ResidentEducationPage from './ResidentEducationPage';
 import ResidentMarketplaceExtPage from './features/resident/ResidentMarketplaceExtPage';
 import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAccessPage';
 import ResidentMoveAndGroupInvitesPage from './features/resident/ResidentMoveAndGroupInvitesPage';
+import ResidentExtrasPage from './features/resident/ResidentExtrasPage';
 import ResidentPersonalFinancePage from './features/resident/ResidentPersonalFinancePage';
 import ResidentTravelHubPage from './features/resident/ResidentTravelHubPage';
 import ResidentHealthSafetyPage from './features/resident/ResidentHealthSafetyPage';
@@ -130,6 +131,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
             ? 'visitors-access'
           : location.pathname === '/move-requests' || location.pathname === '/visitors/group-invites' || location.pathname === '/visitors/group-invite'
             ? 'move-group-invites'
+          : location.pathname.startsWith('/services/track') || location.pathname === '/wearables' || location.pathname === '/connected-health' || location.pathname === '/pooja' || location.pathname === '/housie' || location.pathname === '/kitty-party/housie'
+            ? 'resident-extras'
           : location.pathname === '/community-hub'
             ? 'community-hub'
           : location.pathname === '/facilities'
@@ -235,6 +238,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'community-hub', label: 'Forums, Polls & Services', href: '/community-hub' },
       { id: 'visitors-access', label: 'Visitors & Gate Passes', href: '/visitors' },
       { id: 'move-group-invites', label: 'Move-In & Group Invites', href: '/move-requests' },
+      { id: 'resident-extras', label: 'Tracking, Wearables & Pooja', href: '/services/track' },
       { id: 'notices', label: 'Announcements', href: '/notices' },
       { id: 'discover', label: 'Search & Network', href: '/discover' },
       { id: 'events', label: 'Events', href: '/events', disabled: !canViewEvents },
@@ -310,6 +314,13 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/move-requests" element={<ResidentMoveAndGroupInvitesPage initialTab="move-requests" />} />
         <Route path="/visitors/group-invites" element={<ResidentMoveAndGroupInvitesPage initialTab="group-invites" />} />
         <Route path="/visitors/group-invite" element={<ResidentMoveAndGroupInvitesPage initialTab="group-invites" />} />
+        <Route path="/services/track" element={<ResidentExtrasPage initialTab="tracking" />} />
+        <Route path="/services/track/:id" element={<ResidentExtrasPage initialTab="tracking" />} />
+        <Route path="/wearables" element={<ResidentExtrasPage initialTab="wearables" />} />
+        <Route path="/connected-health" element={<ResidentExtrasPage initialTab="wearables" />} />
+        <Route path="/pooja" element={<ResidentExtrasPage initialTab="pooja" />} />
+        <Route path="/housie" element={<ResidentExtrasPage initialTab="housie" />} />
+        <Route path="/kitty-party/housie" element={<ResidentExtrasPage initialTab="housie" />} />
         <Route path="/events/registration" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/events/schedule" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/amenity-access" element={<ResidentVisitorsAccessPage initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
