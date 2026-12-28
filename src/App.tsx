@@ -40,6 +40,7 @@ import ResidentAcademyPage from './ResidentAcademyPage';
 import ResidentSportsPage, { type SportsTab } from './ResidentSportsPage';
 import ResidentGovernancePage, { type GovernanceTab } from './ResidentGovernancePage';
 import ResidentCpnPage, { type CpnTab } from './ResidentCpnPage';
+import ResidentDealsPage, { type DealsTab } from './ResidentDealsPage';
 import ResidentEducationPage from './ResidentEducationPage';
 import ResidentMarketplaceExtPage from './features/resident/ResidentMarketplaceExtPage';
 import ResidentVisitorsAccessPage from './features/resident/ResidentVisitorsAccessPage';
@@ -188,6 +189,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'governance'
               : location.pathname === '/cpn' || location.pathname.startsWith('/cpn/')
                 ? 'cpn'
+              : location.pathname === '/deals' || location.pathname.startsWith('/deals/') || location.pathname === '/offers' || location.pathname === '/my-claims'
+                ? 'deals'
               : location.pathname.startsWith('/academy')
                 ? 'academy'
               : location.pathname === '/school-bus'
@@ -243,6 +246,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
     { id: 'marketplace', title: 'Marketplace & Fresh', items: [
       { id: 'fresh', label: 'Mana Fresh', href: '/fresh' },
+      { id: 'deals', label: 'Offers & Deals', href: '/deals' },
       { id: 'marketplace-hub', label: 'Group Buy, Bazaar & Sell', href: '/group-buying' },
       { id: 'procurement', label: 'BulkBuy & Suppliers', href: '/procurement' },
       { id: 'verticals', label: 'Lifestyle & Verticals', href: '/jewellery' },
@@ -318,6 +322,12 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
         <Route path="/social" element={<ResidentSocialPage />} />
         <Route path="/notices" element={<ResidentNoticesPage />} />
+        <Route path="/deals" element={<ResidentDealsPage initialTab="offers" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
+        <Route path="/offers" element={<ResidentDealsPage initialTab="offers" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
+        <Route path="/my-claims" element={<ResidentDealsPage initialTab="claims" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
+        <Route path="/deals/claims" element={<ResidentDealsPage initialTab="claims" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
+        <Route path="/deals/demand" element={<ResidentDealsPage initialTab="demand" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
+        <Route path="/deals/loyalty" element={<ResidentDealsPage initialTab="loyalty" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
         <Route path="/fresh" element={<ResidentFreshPage />} />
         <Route path="/discover" element={<ResidentSearchDiscoveryPage />} />
         <Route path="/kyc" element={<ResidentKycPage communityId={user.communityId} />} />
