@@ -29,6 +29,26 @@ interface DesignerSummary {
   specialization?: string;
 }
 
+interface FreshServiceability {
+  isServiceable?: boolean;
+  serviceable?: boolean;
+  cityName?: string | null;
+  zoneName?: string | null;
+  postalCode?: string | null;
+  minOrderAmount?: number | null;
+  deliveryFee?: number | null;
+  estimatedDeliveryMinutes?: number | null;
+  message?: string | null;
+}
+
+interface FreshCatalogItem {
+  id?: number;
+  name?: string;
+  price?: number;
+  sellingPrice?: number;
+  category?: string;
+}
+
 interface SavedAddress {
   id: number;
   label: string;
@@ -188,6 +208,10 @@ export default function StandaloneMyManaHub({
   const [addrError, setAddrError] = useState('');
   const [addrNotice, setAddrNotice] = useState('');
   const [addrSaving, setAddrSaving] = useState(false);
+  const [freshCheckLoading, setFreshCheckLoading] = useState(false);
+  const [freshCheckResult, setFreshCheckResult] = useState<FreshServiceability | null>(null);
+  const [freshCheckError, setFreshCheckError] = useState('');
+  const [freshCatalog, setFreshCatalog] = useState<FreshCatalogItem[]>([]);
   const [newAddr, setNewAddr] = useState({
     label: 'HOME',
     addressType: 'INDEPENDENT_HOUSE',
@@ -415,6 +439,25 @@ export default function StandaloneMyManaHub({
       await loadAddresses();
     } catch (cause) {
       setAddrError(cause instanceof Error ? cause.message : 'Could not update default address.');
+    }
+  }
+
+  async function handleCheckFresh(pincode: string) {
+    setFreshCheckLoading(true);
+    setFreshCheckError('');
+    setFreshCheckResult(null);
+    setFreshCatalog([]);
+    try {
+      const res = await api.get<FreshServiceability>(`/v1/fresh/storefront/check-location?postalCode=${encodeURIComponent(pincode)}`);
+      setFreshCheckResult(res);
+      if (res?.isServiceable || res?.serviceable) {
+        const items = await api.get<FreshCatalogItem[]>(`/v1/fresh/storefront/catalog?postalCode=${encodeURIComponent(pincode)}`).catch(() => []);
+        setFreshCatalog(Array.isArray(items) ? items : []);
+      }
+    } catch (cause) {
+      setFreshCheckError(cause instanceof Error ? cause.message : 'Could not check Mana Fresh serviceability.');
+    } finally {
+      setFreshCheckLoading(false);
     }
   }
 
@@ -822,7 +865,10 @@ export default function StandaloneMyManaHub({
                           {[addr.addressLine1, addr.area, addr.city, addr.state, addr.pincode].filter(Boolean).join(', ')}
                         </p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" disabled={freshCheckLoading} onClick={() => void handleCheckFresh(addr.pincode)}>
+                          Check Fresh
+                        </Button>
                         {!addr.isDefault ? (
                           <Button size="sm" variant="outline" onClick={() => void handleSetDefaultAddress(addr.id)}>Make default</Button>
                         ) : null}
@@ -832,6 +878,37 @@ export default function StandaloneMyManaHub({
                   ))}
                 </div>
               )}
+              {freshCheckError ? <NotificationBanner variant="error">{freshCheckError}</NotificationBanner> : null}
+              {freshCheckResult ? (
+                <div className="space-y-2 rounded-lg border border-slate-200 p-4">
+                  {freshCheckResult.isServiceable || freshCheckResult.serviceable ? (
+                    <>
+                      <NotificationBanner variant="success">
+                        Mana Fresh delivers to PIN {freshCheckResult.postalCode}
+                        {freshCheckResult.zoneName ? ` (${freshCheckResult.zoneName})` : ''}
+                        {freshCheckResult.estimatedDeliveryMinutes ? ` · ETA ~${freshCheckResult.estimatedDeliveryMinutes} min` : ''}
+                        {freshCheckResult.deliveryFee != null ? ` · Fee ₹${freshCheckResult.deliveryFee}` : ''}
+                      </NotificationBanner>
+                      {freshCatalog.length > 0 ? (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {freshCatalog.map((item, idx) => (
+                            <div key={String(item.id ?? idx)} className="flex items-center justify-between rounded-md border border-slate-200 p-3 text-sm">
+                              <span className="font-medium text-slate-900">{item.name || `Product #${idx + 1}`}</span>
+                              <Badge variant="default">
+                                {item.sellingPrice != null ? `₹${item.sellingPrice}` : item.price != null ? `₹${item.price}` : 'Available'}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </>
+                  ) : (
+                    <NotificationBanner variant="error">
+                      {freshCheckResult.message || `Mana Fresh delivery is not yet available for PIN ${freshCheckResult.postalCode ?? ''}.`}
+                    </NotificationBanner>
+                  )}
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         </div>
