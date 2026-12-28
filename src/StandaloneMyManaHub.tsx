@@ -273,6 +273,13 @@ export default function StandaloneMyManaHub({
   const [certToken, setCertToken] = useState('');
   const [certResult, setCertResult] = useState<{ valid?: boolean; message?: string; raw?: Record<string, unknown> } | null>(null);
   const [certLoading, setCertLoading] = useState(false);
+  const [children, setChildren] = useState<Array<Record<string, unknown>>>([]);
+  const [parentInbox, setParentInbox] = useState<Array<Record<string, unknown>>>([]);
+  const [selectedChildId, setSelectedChildId] = useState<number | null>(null);
+  const [childAttendance, setChildAttendance] = useState<Array<Record<string, unknown>>>([]);
+  const [childAcademics, setChildAcademics] = useState<Array<Record<string, unknown>>>([]);
+  const [childDetailLoading, setChildDetailLoading] = useState(false);
+  const [childDetailError, setChildDetailError] = useState('');
   const [designerQuery, setDesignerQuery] = useState('');
   const [designers, setDesigners] = useState<DesignerSummary[]>([]);
 
@@ -402,6 +409,24 @@ export default function StandaloneMyManaHub({
     }
   }, []);
 
+  async function handleSelectChild(studentId: number) {
+    setSelectedChildId(studentId);
+    setChildDetailLoading(true);
+    setChildDetailError('');
+    try {
+      const [attRes, acadRes] = await Promise.all([
+        api.get<Array<Record<string, unknown>>>(`/education/parents/me/children/${studentId}/attendance`),
+        api.get<Array<Record<string, unknown>>>(`/education/parents/me/children/${studentId}/academics`),
+      ]);
+      setChildAttendance(Array.isArray(attRes) ? attRes : []);
+      setChildAcademics(Array.isArray(acadRes) ? acadRes : []);
+    } catch (cause) {
+      setChildDetailError(cause instanceof Error ? cause.message : 'Could not load student attendance and grades.');
+    } finally {
+      setChildDetailLoading(false);
+    }
+  }
+
   const loadServices = useCallback(async () => {
     setSvcLoading(true);
     setSvcError('');
@@ -413,13 +438,15 @@ export default function StandaloneMyManaHub({
       if (designerQuery.trim()) designerParams.set('q', designerQuery.trim());
 
       const isSuperAdmin = hasAnyRole(user.role, user.roles, ['SUPER_ADMIN']);
-      const [pfmRes, goldRes, opRes, fdRes, schoolRes, designerRes] = await Promise.allSettled([
+      const [pfmRes, goldRes, opRes, fdRes, schoolRes, designerRes, childrenRes, inboxRes] = await Promise.allSettled([
         ext.getPersonalFinanceDashboard(),
         isSuperAdmin ? ext.getGoldPrice() : Promise.resolve(null),
         ext.listRechargeOperators(),
         isSuperAdmin ? ext.listFdProducts() : Promise.resolve([]),
         api.get<PublicSchool[]>(`/education/public/institutions${schoolParams.toString() ? `?${schoolParams.toString()}` : ''}`),
         api.get<DesignerSummary[]>(`/service-platform/interiors/designers${designerParams.toString() ? `?${designerParams.toString()}` : ''}`),
+        api.get<Array<Record<string, unknown>>>('/education/parents/me/children'),
+        api.get<Array<Record<string, unknown>>>('/education/parents/me/inbox'),
       ]);
       if (pfmRes.status === 'fulfilled') setPfmDash(pfmRes.value ?? null);
       if (goldRes.status === 'fulfilled') setGoldPrice(goldRes.value ?? null);
@@ -427,6 +454,8 @@ export default function StandaloneMyManaHub({
       if (fdRes.status === 'fulfilled') setFdCount(Array.isArray(fdRes.value) ? fdRes.value.length : 0);
       if (schoolRes.status === 'fulfilled') setSchools(Array.isArray(schoolRes.value) ? schoolRes.value : []);
       if (designerRes.status === 'fulfilled') setDesigners(Array.isArray(designerRes.value) ? designerRes.value : []);
+      if (childrenRes.status === 'fulfilled') setChildren(Array.isArray(childrenRes.value) ? childrenRes.value : []);
+      if (inboxRes.status === 'fulfilled') setParentInbox(Array.isArray(inboxRes.value) ? inboxRes.value : []);
     } catch (cause) {
       setSvcError(cause instanceof Error ? cause.message : 'Could not load Money & Services.');
     } finally {
@@ -1203,6 +1232,108 @@ export default function StandaloneMyManaHub({
                         ? `Certificate verified${certResult.raw?.studentName ? ` for ${String(certResult.raw.studentName)}` : ''}${certResult.raw?.certificateType ? ` (${String(certResult.raw.certificateType)})` : ''}.`
                         : certResult.message || 'Certificate token not found or invalid.'}
                     </NotificationBanner>
+                  ) : null}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-semibold">My Children &amp; School Inbox</h2>
+                      <p className="text-xs text-slate-500">
+                        View attendance, grades, and teacher messages for verified guardian-linked students — even without a residential society.
+                      </p>
+                    </div>
+                    <Badge variant="default">{children.length} linked</Badge>
+                  </div>
+                  {childDetailError ? <NotificationBanner variant="error">{childDetailError}</NotificationBanner> : null}
+                  {children.length === 0 ? (
+                    <EmptyState title="No linked students yet" description="Once a school approves your guardian link with portal access, your child's attendance, grades, and inbox appear here." />
+                  ) : (
+                    <div className="divide-y rounded-lg border">
+                      {children.map((c, idx) => {
+                        const sid = Number(c.student_id ?? c.studentId ?? c.id ?? 0);
+                        const name = [c.given_name ?? c.givenName, c.family_name ?? c.familyName].filter(Boolean).join(' ') || `Student #${sid}`;
+                        const inst = String(c.institution_name ?? c.institutionName ?? '');
+                        return (
+                          <div key={String(sid || idx)} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                              <p className="font-medium text-slate-900">{name}</p>
+                              <p className="text-xs text-slate-500">
+                                {[inst, c.branch_name ?? c.branchName, c.relationship].filter(Boolean).join(' · ')}
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant={selectedChildId === sid ? 'primary' : 'secondary'}
+                              onClick={() => void handleSelectChild(sid)}
+                            >
+                              {selectedChildId === sid ? 'Viewing records' : 'View attendance & grades'}
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {selectedChildId != null ? (
+                    childDetailLoading ? (
+                      <div className="grid min-h-20 place-items-center"><Spinner label="Loading student records" /></div>
+                    ) : (
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div className="space-y-2 rounded-lg border border-slate-200 p-3.5">
+                          <p className="text-sm font-semibold text-slate-900">Attendance</p>
+                          {childAttendance.length === 0 ? (
+                            <p className="text-xs text-slate-500">No attendance entries yet.</p>
+                          ) : (
+                            <div className="divide-y text-sm">
+                              {childAttendance.slice(0, 10).map((a, i) => (
+                                <div key={String(a.id ?? i)} className="flex items-center justify-between gap-2 py-1.5">
+                                  <span className="text-slate-700">{String(a.attendance_date ?? a.attendanceDate ?? '')}</span>
+                                  <Badge variant="default">{String(a.status ?? 'PRESENT')}</Badge>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="space-y-2 rounded-lg border border-slate-200 p-3.5">
+                          <p className="text-sm font-semibold text-slate-900">Grades &amp; Academic Records</p>
+                          {childAcademics.length === 0 ? (
+                            <p className="text-xs text-slate-500">No academic records yet.</p>
+                          ) : (
+                            <div className="divide-y text-sm">
+                              {childAcademics.slice(0, 10).map((r, i) => (
+                                <div key={String(r.id ?? i)} className="flex items-center justify-between gap-2 py-1.5">
+                                  <div>
+                                    <p className="font-medium text-slate-900">{String(r.title ?? 'Assessment')}</p>
+                                    <p className="text-xs text-slate-500">{[r.course_name ?? r.courseName, r.academic_year ?? r.academicYear].filter(Boolean).join(' · ')}</p>
+                                  </div>
+                                  <Badge variant="default">{String(r.grade ?? (r.score != null ? `${r.score}/${r.maximum_score ?? 100}` : 'RECORDED'))}</Badge>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  ) : null}
+
+                  {parentInbox.length > 0 ? (
+                    <div className="space-y-2 border-t pt-4">
+                      <p className="text-sm font-semibold text-slate-900">School inbox ({parentInbox.length})</p>
+                      <div className="divide-y rounded-lg border">
+                        {parentInbox.slice(0, 5).map((m, i) => (
+                          <div key={String(m.id ?? i)} className="p-3 text-sm">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="font-medium text-slate-900">{String(m.subject ?? 'School update')}</p>
+                              <span className="text-xs text-slate-500">{String(m.institution_name ?? m.institutionName ?? '')}</span>
+                            </div>
+                            <p className="mt-1 text-xs text-slate-600">{String(m.body ?? '')}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   ) : null}
                 </CardContent>
               </Card>
