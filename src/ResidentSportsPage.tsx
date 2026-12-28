@@ -65,7 +65,17 @@ const CHALLENGE_SPORTS = ['BADMINTON', 'CRICKET', 'TABLE_TENNIS', 'TENNIS', 'FOO
 function textOf(row: PortalRecord | Record<string, unknown>, ...keys: string[]): string {
   for (const key of keys) {
     const v = row[key];
-    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v);
+    if (v === undefined || v === null) continue;
+    if (typeof v === 'object') {
+      const nested = v as Record<string, unknown>;
+      for (const nk of ['name', 'title', 'label', 'sportName', 'displayName', 'code']) {
+        const nv = nested[nk];
+        if (typeof nv === 'string' && nv.trim() !== '') return nv.trim();
+      }
+      continue;
+    }
+    const s = String(v).trim();
+    if (s !== '' && s !== '[object Object]') return s;
   }
   return '—';
 }
