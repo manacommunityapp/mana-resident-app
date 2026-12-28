@@ -156,6 +156,15 @@ interface FacilityBookingActivity {
   status?: string | null;
 }
 
+interface SchoolEnquiryActivity {
+  id: number;
+  enquiry_code?: string | null;
+  institution_name?: string | null;
+  applicant_name?: string | null;
+  target_class_name?: string | null;
+  status?: string | null;
+}
+
 interface ActivityResponse {
   counts: {
     pendingInvitations: number;
@@ -164,6 +173,7 @@ interface ActivityResponse {
     openPlaySessions?: number;
     eventRegistrations?: number;
     facilityBookings?: number;
+    schoolEnquiries?: number;
     savedAddresses?: number;
   };
   pendingInvitations: CircleInvitation[];
@@ -171,6 +181,7 @@ interface ActivityResponse {
   openPlaySessions?: OpenPlayActivity[];
   eventRegistrations?: EventRegistrationActivity[];
   facilityBookings?: FacilityBookingActivity[];
+  schoolEnquiries?: SchoolEnquiryActivity[];
 }
 
 const EXPLORE_TYPES = ['', 'EVENT', 'SPORTS', 'MARKETPLACE', 'FRESH_PRODUCT', 'SERVICE'];
@@ -926,6 +937,27 @@ export default function StandaloneMyManaHub({
                   </CardContent>
                 </Card>
               </div>
+
+              {(activity?.schoolEnquiries ?? []).length > 0 ? (
+                <Card>
+                  <CardContent className="space-y-3 p-5">
+                    <h2 className="font-semibold">School admission enquiries</h2>
+                    <div className="divide-y rounded-lg border">
+                      {activity!.schoolEnquiries!.map((enq) => (
+                        <div key={enq.id} className="flex flex-wrap items-center justify-between gap-2 p-3.5 text-sm">
+                          <div>
+                            <p className="font-medium text-slate-900">{enq.applicant_name || `Enquiry #${enq.id}`}</p>
+                            <p className="text-xs text-slate-500">
+                              {[enq.institution_name, enq.target_class_name, enq.enquiry_code].filter(Boolean).join(' · ')}
+                            </p>
+                          </div>
+                          <Badge variant="default">{enq.status || 'NEW'}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : null}
 
               <Card>
                 <CardContent className="space-y-4 p-5">
