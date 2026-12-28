@@ -4,7 +4,17 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, In
 import { api } from './lib/api';
 
 const eduApi = createEducationApi(api);
+const EDUCATION_PORTAL_URL = 'https://education.dev.manacommunityhub.com';
 type Tab = 'parent' | 'student' | 'bus';
+
+function numOf(row: EduRecord | null | undefined, ...keys: string[]): number | null {
+  if (!row) return null;
+  for (const key of keys) {
+    const n = Number(row[key]);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return null;
+}
 
 function textOf(row: EduRecord | null | undefined, ...keys: string[]): string {
   if (!row) return '—';
@@ -32,6 +42,13 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
   const [routes, setRoutes] = useState<EduRecord[]>([]);
 
   const [messageText, setMessageText] = useState('');
+  const [selectedChildIdx, setSelectedChildIdx] = useState(0);
+  const [childLoading, setChildLoading] = useState(false);
+  const [attendance, setAttendance] = useState<EduRecord[]>([]);
+  const [homework, setHomework] = useState<EduRecord[]>([]);
+  const [timetable, setTimetable] = useState<EduRecord[]>([]);
+  const [exams, setExams] = useState<EduRecord[]>([]);
+  const [certificates, setCertificates] = useState<EduRecord[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,6 +76,41 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
 
   useEffect(() => { void load(); }, [load]);
 
+  const activeChild = children[selectedChildIdx] ?? null;
+  useEffect(() => {
+    if (!activeChild) {
+      setAttendance([]);
+      setHomework([]);
+      setTimetable([]);
+      setExams([]);
+      setCertificates([]);
+      return;
+    }
+    const instId = numOf(activeChild, 'institution_id', 'institutionId');
+    const studentId = numOf(activeChild, 'student_id', 'studentId', 'id');
+    const sectionId = numOf(activeChild, 'section_id', 'sectionId');
+    if (!instId || !studentId) return;
+
+    let active = true;
+    setChildLoading(true);
+    Promise.allSettled([
+      eduApi.listStudentAttendance(instId, studentId),
+      sectionId ? eduApi.listHomework(instId, sectionId) : Promise.resolve([]),
+      sectionId ? eduApi.listSectionTimetable(instId, sectionId) : Promise.resolve([]),
+      sectionId ? eduApi.listExaminations(instId, sectionId) : Promise.resolve([]),
+      eduApi.listCertificates(instId, studentId),
+    ]).then(([attRes, hwRes, ttRes, exRes, certRes]) => {
+      if (!active) return;
+      if (attRes.status === 'fulfilled') setAttendance(attRes.value);
+      if (hwRes.status === 'fulfilled') setHomework(hwRes.value);
+      if (ttRes.status === 'fulfilled') setTimetable(ttRes.value);
+      if (exRes.status === 'fulfilled') setExams(exRes.value);
+      if (certRes.status === 'fulfilled') setCertificates(certRes.value);
+      setChildLoading(false);
+    });
+    return () => { active = false; };
+  }, [activeChild]);
+
   async function sendMessage() {
     if (!messageText.trim()) return;
     setBusy(true);
@@ -79,8 +131,20 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
     <div className="space-y-5">
       <PageHeader
         title="School, Parent & Student Portal"
-        description="Track your children’s school progress, notices, teacher messages, student dashboard, and live school bus routes."
-        actions={<Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>Refresh</Button>}
+        description="Track your children’s school progress, attendance, homework, timetable, exams, teacher messages, and live school bus routes."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>Refresh</Button>
+            <a
+              href={EDUCATION_PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--muted)]"
+            >
+              Full Education Portal ↗
+            </a>
+          </div>
+        }
       />
       {notice ? <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner> : null}
 
@@ -104,39 +168,125 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
       {loading ? <div className="grid min-h-36 place-items-center"><Spinner label="Loading school records" /></div> : null}
 
       {!loading && tab === 'parent' ? (
-        <div className="grid gap-5 md:grid-cols-2">
-          <Card>
-            <CardHeader><CardTitle>My Children ({children.length})</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              {children.length === 0 ? (
-                <EmptyState title="No children linked" description="Once your school links your guardian account, attendance, report cards, and fees appear here." />
-              ) : children.map((child, idx) => (
-                <div key={String(child.id ?? child.student_id ?? idx)} className="flex items-center justify-between rounded-lg border p-3">
-                  <div>
-                    <p className="font-semibold">{textOf(child, 'full_name', 'fullName', 'given_name')}</p>
-                    <p className="text-xs text-slate-500">Admission: {textOf(child, 'admission_number', 'admissionNumber')} · {textOf(child, 'institution_name')}</p>
-                  </div>
-                  <Badge variant="success">{textOf(child, 'status')}</Badge>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+        <div className="space-y-5">
+          <div className="grid gap-5 md:grid-cols-2">
+            <Card>
+              <CardHeader><CardTitle>My Children ({children.length})</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {children.length === 0 ? (
+                  <EmptyState title="No children linked" description="Once your school links your guardian account, attendance, homework, timetable, exams, and fees appear here." />
+                ) : children.map((child, idx) => (
+                  <button
+                    key={String(child.id ?? child.student_id ?? idx)}
+                    type="button"
+                    onClick={() => setSelectedChildIdx(idx)}
+                    className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition-colors ${
+                      selectedChildIdx === idx ? 'border-[var(--primary)] bg-[var(--primary)]/5' : 'border-[var(--border)] hover:bg-[var(--muted)]/50'
+                    }`}
+                  >
+                    <div>
+                      <p className="font-semibold">{textOf(child, 'full_name', 'fullName', 'given_name')}</p>
+                      <p className="text-xs text-slate-500">Admission: {textOf(child, 'admission_number', 'admissionNumber')} · {textOf(child, 'institution_name')}</p>
+                    </div>
+                    <Badge variant="success">{textOf(child, 'status')}</Badge>
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader><CardTitle>Teacher Messages & School Notices</CardTitle></CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="flex gap-2">
-                <Input placeholder="Write a message to your child's teacher..." value={messageText} onChange={(e) => setMessageText(e.target.value)} />
-                <Button size="sm" disabled={busy || !messageText.trim()} onClick={() => void sendMessage()}>Send</Button>
-              </div>
-              {parentInbox.slice(0, 5).map((msg, idx) => (
-                <div key={String(msg.id ?? idx)} className="rounded-lg border p-2.5">
-                  <p className="font-medium">{textOf(msg, 'subject', 'title')}</p>
-                  <p className="text-xs text-slate-600">{textOf(msg, 'body', 'message')}</p>
+            <Card>
+              <CardHeader><CardTitle>Teacher Messages &amp; School Notices</CardTitle></CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="flex gap-2">
+                  <Input placeholder="Write a message to your child's teacher..." value={messageText} onChange={(e) => setMessageText(e.target.value)} />
+                  <Button size="sm" disabled={busy || !messageText.trim()} onClick={() => void sendMessage()}>Send</Button>
                 </div>
-              ))}
-            </CardContent>
-          </Card>
+                {parentInbox.slice(0, 5).map((msg, idx) => (
+                  <div key={String(msg.id ?? idx)} className="rounded-lg border p-2.5">
+                    <p className="font-medium">{textOf(msg, 'subject', 'title')}</p>
+                    <p className="text-xs text-slate-600">{textOf(msg, 'body', 'message')}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          {activeChild ? (
+            childLoading ? (
+              <Card><CardContent className="grid min-h-24 place-items-center p-5"><Spinner label="Loading child academics" /></CardContent></Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                  <CardHeader><CardTitle>Homework ({homework.length})</CardTitle></CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    {homework.length === 0 ? (
+                      <p className="text-slate-500">No homework posted for this section.</p>
+                    ) : homework.slice(0, 6).map((hw, idx) => (
+                      <div key={String(hw.id ?? idx)} className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{textOf(hw, 'title', 'subject')}</p>
+                          <p className="text-xs text-slate-500">Due: {textOf(hw, 'due_date', 'dueDate')}</p>
+                        </div>
+                        <Badge>{textOf(hw, 'status') === '—' ? 'Assigned' : textOf(hw, 'status')}</Badge>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader><CardTitle>Class Timetable ({timetable.length})</CardTitle></CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    {timetable.length === 0 ? (
+                      <p className="text-slate-500">No timetable entries published yet.</p>
+                    ) : timetable.slice(0, 6).map((tt, idx) => (
+                      <div key={String(tt.id ?? idx)} className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+                        <span className="truncate font-medium">{textOf(tt, 'subject_name', 'subject', 'title')}</span>
+                        <span className="text-xs text-slate-500">{textOf(tt, 'day_of_week', 'dayOfWeek')} · {textOf(tt, 'start_time', 'startTime')}</span>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader><CardTitle>Attendance ({attendance.length})</CardTitle></CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    {attendance.length === 0 ? (
+                      <p className="text-slate-500">No attendance entries recorded yet.</p>
+                    ) : attendance.slice(0, 6).map((att, idx) => (
+                      <div key={String(att.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5">
+                        <span>{textOf(att, 'attendance_date', 'date')}</span>
+                        <Badge variant={textOf(att, 'status').toUpperCase() === 'PRESENT' ? 'success' : 'default'}>{textOf(att, 'status')}</Badge>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader><CardTitle>Exams &amp; Certificates ({exams.length + certificates.length})</CardTitle></CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    {exams.length === 0 && certificates.length === 0 ? (
+                      <p className="text-slate-500">No scheduled exams or certificates yet.</p>
+                    ) : (
+                      <>
+                        {exams.slice(0, 4).map((ex, idx) => (
+                          <div key={`ex-${String(ex.id ?? idx)}`} className="flex items-center justify-between rounded-lg border p-2.5">
+                            <span className="truncate font-medium">{textOf(ex, 'name', 'title')}</span>
+                            <Badge>{textOf(ex, 'status') === '—' ? 'Exam' : textOf(ex, 'status')}</Badge>
+                          </div>
+                        ))}
+                        {certificates.slice(0, 4).map((cert, idx) => (
+                          <div key={`cert-${String(cert.id ?? idx)}`} className="flex items-center justify-between rounded-lg border p-2.5">
+                            <span className="truncate font-medium">{textOf(cert, 'title', 'certificate_type', 'name')}</span>
+                            <Badge variant="success">Certificate</Badge>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            )
+          ) : null}
         </div>
       ) : null}
 
