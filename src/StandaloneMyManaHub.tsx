@@ -257,8 +257,86 @@ export default function StandaloneMyManaHub({
   const [schoolCity, setSchoolCity] = useState('');
   const [schoolQuery, setSchoolQuery] = useState('');
   const [schools, setSchools] = useState<PublicSchool[]>([]);
+  const [enquiringSchool, setEnquiringSchool] = useState<PublicSchool | null>(null);
+  const [enquiryForm, setEnquiryForm] = useState({ applicantName: '', guardianName: '', phone: '', email: '', targetClassName: '', notes: '' });
+  const [enquirySaving, setEnquirySaving] = useState(false);
+  const [enquiryFeedback, setEnquiryFeedback] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [submittedEnquiries, setSubmittedEnquiries] = useState<Array<{ code: string; schoolName: string; enquiryCode: string; applicantName: string; targetClassName?: string; createdAt: string }>>(() => {
+    try {
+      const raw = window.localStorage.getItem(`mana_school_enquiries_${user.userId}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [certToken, setCertToken] = useState('');
+  const [certResult, setCertResult] = useState<{ valid?: boolean; message?: string; raw?: Record<string, unknown> } | null>(null);
+  const [certLoading, setCertLoading] = useState(false);
   const [designerQuery, setDesignerQuery] = useState('');
   const [designers, setDesigners] = useState<DesignerSummary[]>([]);
+
+  async function handleSubmitEnquiry(e: FormEvent) {
+    e.preventDefault();
+    if (!enquiringSchool || !enquiryForm.applicantName.trim()) return;
+    setEnquirySaving(true);
+    setEnquiryFeedback(null);
+    try {
+      const res = await api.post<Record<string, unknown>>(
+        `/education/public/institutions/${encodeURIComponent(enquiringSchool.code)}/enquiries`,
+        {
+          applicantName: enquiryForm.applicantName.trim(),
+          guardianName: enquiryForm.guardianName.trim() || displayName,
+          phone: enquiryForm.phone.trim() || undefined,
+          email: enquiryForm.email.trim() || user.email || undefined,
+          targetClassName: enquiryForm.targetClassName.trim() || undefined,
+          notes: enquiryForm.notes.trim() || undefined,
+          source: 'PUBLIC_PORTAL',
+        },
+      );
+      const refCode = String(res?.enquiry_code ?? res?.enquiryCode ?? res?.code ?? 'SUBMITTED');
+      const next = [
+        {
+          code: enquiringSchool.code,
+          schoolName: enquiringSchool.name,
+          enquiryCode: refCode,
+          applicantName: enquiryForm.applicantName.trim(),
+          targetClassName: enquiryForm.targetClassName.trim() || undefined,
+          createdAt: new Date().toISOString().slice(0, 10),
+        },
+        ...submittedEnquiries,
+      ].slice(0, 20);
+      setSubmittedEnquiries(next);
+      try {
+        window.localStorage.setItem(`mana_school_enquiries_${user.userId}`, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      setEnquiryFeedback({ variant: 'success', text: `Enquiry submitted to ${enquiringSchool.name} (ref: ${refCode}).` });
+      setEnquiringSchool(null);
+      setEnquiryForm({ applicantName: '', guardianName: '', phone: '', email: '', targetClassName: '', notes: '' });
+    } catch (cause) {
+      setEnquiryFeedback({ variant: 'error', text: cause instanceof Error ? cause.message : 'Could not submit school enquiry.' });
+    } finally {
+      setEnquirySaving(false);
+    }
+  }
+
+  async function handleVerifyCertificate(e: FormEvent) {
+    e.preventDefault();
+    const token = certToken.trim();
+    if (!token) return;
+    setCertLoading(true);
+    setCertResult(null);
+    try {
+      const res = await api.get<Record<string, unknown>>(`/education/certificates/verify/${encodeURIComponent(token)}`);
+      setCertResult({ valid: Boolean(res?.valid ?? true), raw: res ?? {} });
+    } catch (cause) {
+      setCertResult({ valid: false, message: cause instanceof Error ? cause.message : 'Certificate could not be verified.' });
+    } finally {
+      setCertLoading(false);
+    }
+  }
 
   const runExplore = useCallback(async () => {
     setExploreLoading(true);
@@ -1045,6 +1123,7 @@ export default function StandaloneMyManaHub({
                     <Input placeholder="School name or board (CBSE, ICSE)" value={schoolQuery} onChange={(e) => setSchoolQuery(e.target.value)} />
                     <Button type="submit" disabled={svcLoading}>Search schools</Button>
                   </form>
+                  {enquiryFeedback ? <NotificationBanner variant={enquiryFeedback.variant}>{enquiryFeedback.text}</NotificationBanner> : null}
                   {schools.length === 0 ? (
                     <EmptyState title="No verified schools matched" description="Try another city or search term." />
                   ) : (
@@ -1055,11 +1134,76 @@ export default function StandaloneMyManaHub({
                             <p className="font-medium text-slate-900">{s.name}</p>
                             <p className="text-xs text-slate-500">{[s.board, s.address].filter(Boolean).join(' · ')}</p>
                           </div>
-                          {s.micrositePath ? <Badge variant="default">{s.code}</Badge> : null}
+                          <div className="flex items-center gap-2">
+                            {s.code ? <Badge variant="default">{s.code}</Badge> : null}
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => {
+                                setEnquiryFeedback(null);
+                                setEnquiringSchool(s);
+                                setEnquiryForm((f) => ({ ...f, guardianName: f.guardianName || displayName, email: f.email || user.email || '' }));
+                              }}
+                            >
+                              Enquire / Apply
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
                   )}
+
+                  {enquiringSchool ? (
+                    <form className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4" onSubmit={(e) => void handleSubmitEnquiry(e)}>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-slate-900">Admission enquiry · {enquiringSchool.name}</p>
+                        <Button type="button" size="sm" variant="secondary" onClick={() => setEnquiringSchool(null)}>Cancel</Button>
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        <Input required placeholder="Student / applicant name" value={enquiryForm.applicantName} onChange={(e) => setEnquiryForm((f) => ({ ...f, applicantName: e.target.value }))} />
+                        <Input placeholder="Guardian name" value={enquiryForm.guardianName} onChange={(e) => setEnquiryForm((f) => ({ ...f, guardianName: e.target.value }))} />
+                        <Input placeholder="Target class (e.g. Grade 1)" value={enquiryForm.targetClassName} onChange={(e) => setEnquiryForm((f) => ({ ...f, targetClassName: e.target.value }))} />
+                        <Input placeholder="Phone number" value={enquiryForm.phone} onChange={(e) => setEnquiryForm((f) => ({ ...f, phone: e.target.value }))} />
+                        <Input type="email" placeholder="Email" value={enquiryForm.email} onChange={(e) => setEnquiryForm((f) => ({ ...f, email: e.target.value }))} />
+                        <Input placeholder="Notes (optional)" value={enquiryForm.notes} onChange={(e) => setEnquiryForm((f) => ({ ...f, notes: e.target.value }))} />
+                      </div>
+                      <Button type="submit" disabled={enquirySaving}>{enquirySaving ? 'Submitting…' : 'Submit enquiry'}</Button>
+                    </form>
+                  ) : null}
+
+                  {submittedEnquiries.length > 0 ? (
+                    <div className="space-y-2 rounded-lg border border-slate-200 p-4">
+                      <p className="text-sm font-semibold text-slate-900">My submitted enquiries</p>
+                      <div className="divide-y">
+                        {submittedEnquiries.map((item) => (
+                          <div key={`${item.enquiryCode}-${item.createdAt}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                            <div>
+                              <span className="font-medium text-slate-900">{item.applicantName}</span>
+                              <span className="text-slate-500"> → {item.schoolName}{item.targetClassName ? ` (${item.targetClassName})` : ''}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-slate-500">{item.createdAt}</span>
+                              <Badge variant="default">{item.enquiryCode}</Badge>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <form className="flex flex-col gap-2 border-t pt-4 sm:flex-row" onSubmit={(e) => void handleVerifyCertificate(e)}>
+                    <Input placeholder="Verify school certificate token…" value={certToken} onChange={(e) => setCertToken(e.target.value)} />
+                    <Button type="submit" variant="secondary" disabled={certLoading || !certToken.trim()}>
+                      {certLoading ? 'Verifying…' : 'Verify certificate'}
+                    </Button>
+                  </form>
+                  {certResult ? (
+                    <NotificationBanner variant={certResult.valid ? 'success' : 'error'}>
+                      {certResult.valid
+                        ? `Certificate verified${certResult.raw?.studentName ? ` for ${String(certResult.raw.studentName)}` : ''}${certResult.raw?.certificateType ? ` (${String(certResult.raw.certificateType)})` : ''}.`
+                        : certResult.message || 'Certificate token not found or invalid.'}
+                    </NotificationBanner>
+                  ) : null}
                 </CardContent>
               </Card>
 
