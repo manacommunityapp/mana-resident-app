@@ -49,6 +49,9 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
   const [timetable, setTimetable] = useState<EduRecord[]>([]);
   const [exams, setExams] = useState<EduRecord[]>([]);
   const [certificates, setCertificates] = useState<EduRecord[]>([]);
+  const [feeInvoices, setFeeInvoices] = useState<EduRecord[]>([]);
+  const [materials, setMaterials] = useState<EduRecord[]>([]);
+  const [quizzes, setQuizzes] = useState<EduRecord[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,6 +87,9 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
       setTimetable([]);
       setExams([]);
       setCertificates([]);
+      setFeeInvoices([]);
+      setMaterials([]);
+      setQuizzes([]);
       return;
     }
     const instId = numOf(activeChild, 'institution_id', 'institutionId');
@@ -99,13 +105,19 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
       sectionId ? eduApi.listSectionTimetable(instId, sectionId) : Promise.resolve([]),
       sectionId ? eduApi.listExaminations(instId, sectionId) : Promise.resolve([]),
       eduApi.listCertificates(instId, studentId),
-    ]).then(([attRes, hwRes, ttRes, exRes, certRes]) => {
+      api.get<{ invoices?: EduRecord[] }>(`/education/parents/me/children/${studentId}/fees`),
+      sectionId ? eduApi.listLearningMaterials(instId, sectionId) : Promise.resolve([]),
+      sectionId ? eduApi.listQuizzes(instId, sectionId) : Promise.resolve([]),
+    ]).then(([attRes, hwRes, ttRes, exRes, certRes, feeRes, matRes, quizRes]) => {
       if (!active) return;
       if (attRes.status === 'fulfilled') setAttendance(attRes.value);
       if (hwRes.status === 'fulfilled') setHomework(hwRes.value);
       if (ttRes.status === 'fulfilled') setTimetable(ttRes.value);
       if (exRes.status === 'fulfilled') setExams(exRes.value);
       if (certRes.status === 'fulfilled') setCertificates(certRes.value);
+      if (feeRes.status === 'fulfilled') setFeeInvoices(Array.isArray(feeRes.value?.invoices) ? feeRes.value.invoices : []);
+      if (matRes.status === 'fulfilled') setMaterials(matRes.value);
+      if (quizRes.status === 'fulfilled') setQuizzes(quizRes.value);
       setChildLoading(false);
     });
     return () => { active = false; };
@@ -278,6 +290,71 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
                           <div key={`cert-${String(cert.id ?? idx)}`} className="flex items-center justify-between rounded-lg border p-2.5">
                             <span className="truncate font-medium">{textOf(cert, 'title', 'certificate_type', 'name')}</span>
                             <Badge variant="success">Certificate</Badge>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle>Fee Invoices ({feeInvoices.length})</CardTitle>
+                      <a
+                        href={`${EDUCATION_PORTAL_URL}/finance`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                      >
+                        Pay Fees ↗
+                      </a>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    {feeInvoices.length === 0 ? (
+                      <p className="text-slate-500">No fee invoices recorded for this student.</p>
+                    ) : feeInvoices.slice(0, 6).map((inv, idx) => (
+                      <div key={`fee-${String(inv.id ?? idx)}`} className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{textOf(inv, 'title', 'fee_name', 'invoice_number')}</p>
+                          <p className="text-xs text-slate-500">INR {textOf(inv, 'amount', 'total_amount', 'due_amount')} · Due {textOf(inv, 'due_date', 'dueDate')}</p>
+                        </div>
+                        <Badge variant={textOf(inv, 'status').toUpperCase() === 'PAID' ? 'success' : 'default'}>{textOf(inv, 'status')}</Badge>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle>Learning Materials &amp; Quizzes ({materials.length + quizzes.length})</CardTitle>
+                      <a
+                        href={`${EDUCATION_PORTAL_URL}/lms`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-[var(--primary)] hover:underline"
+                      >
+                        Open LMS ↗
+                      </a>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    {materials.length === 0 && quizzes.length === 0 ? (
+                      <p className="text-slate-500">No LMS materials or quizzes published for this section yet.</p>
+                    ) : (
+                      <>
+                        {materials.slice(0, 4).map((mat, idx) => (
+                          <div key={`mat-${String(mat.id ?? idx)}`} className="flex items-center justify-between rounded-lg border p-2.5">
+                            <span className="truncate font-medium">{textOf(mat, 'title', 'subject', 'topic')}</span>
+                            <Badge>{textOf(mat, 'material_type', 'type') === '—' ? 'Material' : textOf(mat, 'material_type', 'type')}</Badge>
+                          </div>
+                        ))}
+                        {quizzes.slice(0, 4).map((qz, idx) => (
+                          <div key={`qz-${String(qz.id ?? idx)}`} className="flex items-center justify-between rounded-lg border p-2.5">
+                            <span className="truncate font-medium">{textOf(qz, 'title', 'subject')}</span>
+                            <Badge variant="success">Quiz</Badge>
                           </div>
                         ))}
                       </>
