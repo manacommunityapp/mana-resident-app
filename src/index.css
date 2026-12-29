@@ -2,3 +2,139 @@
 @import '@manacommunityapp/ui-kit/tokens.css';
 @source '../node_modules/@manacommunityapp/ui-kit/src/**/*.{ts,tsx}';
 
+/*
+ * Mana Resident Design System — Cobalt Blue & Cool Slate
+ * Synced from Stitch DESIGN.md (project 1553005119988725893).
+ */
+:root {
+  --mana-bg-base: #f8fafc;
+  --mana-bg-card: #ffffff;
+  --mana-bg-elevated: #f1f5f9;
+  --mana-bg-input: #ffffff;
+
+  --mana-border: #e2e8f0;
+  --mana-border-hover: #cbd5e1;
+
+  --mana-text-primary: #0f172a;
+  --mana-text-muted: #475569;
+  --mana-text-dim: #64748b;
+
+  --mana-accent: #1d4ed8;
+  --mana-accent-hover: #1e40af;
+  --mana-accent-pressed: #1e3a8a;
+  --mana-accent-glow: rgba(29, 78, 216, 0.14);
+  --mana-accent-soft: #eff6ff;
+
+  --mana-secondary: #0f766e;
+  --mana-secondary-soft: #f0fdfa;
+  --mana-secondary-ink: #115e59;
+
+  --mana-success: #047857;
+  --mana-danger: #ba1a1a;
+  --mana-info: #0369a1;
+  --mana-warning: #b45309;
+
+  --background: var(--mana-bg-base);
+  --foreground: var(--mana-text-primary);
+  --card: var(--mana-bg-card);
+  --card-foreground: var(--mana-text-primary);
+  --popover: var(--mana-bg-card);
+  --popover-foreground: var(--mana-text-primary);
+  --primary: var(--mana-accent);
+  --primary-foreground: #ffffff;
+  --secondary: var(--mana-secondary-soft);
+  --secondary-foreground: var(--mana-secondary-ink);
+  --muted: var(--mana-bg-elevated);
+  --muted-foreground: var(--mana-text-muted);
+  --accent: var(--mana-accent-soft);
+  --accent-foreground: #1e3a8a;
+  --destructive: var(--mana-danger);
+  --destructive-foreground: #ffffff;
+  --success: var(--mana-success);
+  --warning: var(--mana-warning);
+  --info: var(--mana-info);
+  --border: var(--mana-border);
+  --input: var(--mana-border);
+  --input-background: var(--mana-bg-input);
+  --switch-background: #cbd5e1;
+  --ring: #1d4ed8;
+  --radius: 0.75rem;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #1d4ed8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eff6ff;
+  --sidebar-accent-foreground: #1e3a8a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #1d4ed8;
+
+  --mana-font-sans: 'Instrument Sans', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mana-font-heading: 'Afacad Flux', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mana-font-mono: 'Spline Sans Mono', 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+
+.dark {
+  --mana-bg-base: #0f172a;
+  --mana-bg-card: #162032;
+  --mana-bg-elevated: #1e293b;
+  --mana-bg-input: #162032;
+  --mana-border: #334155;
+  --mana-border-hover: #475569;
+  --mana-text-primary: #e2e8f0;
+  --mana-text-muted: #94a3b8;
+  --mana-text-dim: #64748b;
+  --mana-accent: #b7c4ff;
+  --mana-accent-hover: #cad3ff;
+  --mana-accent-pressed: #93c5fd;
+  --mana-accent-soft: #1d4ed8;
+  --mana-secondary: #80d5cb;
+  --mana-secondary-soft: #00504a;
+  --mana-secondary-ink: #9cf2e8;
+
+  --background: var(--mana-bg-base);
+  --foreground: var(--mana-text-primary);
+  --card: var(--mana-bg-card);
+  --card-foreground: var(--mana-text-primary);
+  --popover: var(--mana-bg-card);
+  --popover-foreground: var(--mana-text-primary);
+  --primary: var(--mana-accent);
+  --primary-foreground: #002682;
+  --secondary: var(--mana-secondary-soft);
+  --secondary-foreground: var(--mana-secondary-ink);
+  --muted: var(--mana-bg-elevated);
+  --muted-foreground: var(--mana-text-muted);
+  --accent: var(--mana-accent-soft);
+  --accent-foreground: #cad3ff;
+  --destructive: #93000a;
+  --destructive-foreground: #ffdad6;
+  --border: var(--mana-border);
+  --input-background: var(--mana-bg-input);
+  --ring: #b7c4ff;
+
+  --sidebar: #162032;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #b7c4ff;
+  --sidebar-primary-foreground: #002682;
+  --sidebar-accent: #1e293b;
+  --sidebar-accent-foreground: #cad3ff;
+  --sidebar-border: #334155;
+  --sidebar-ring: #b7c4ff;
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(29, 78, 216, 0.05);
+  border-color: var(--mana-border-hover);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

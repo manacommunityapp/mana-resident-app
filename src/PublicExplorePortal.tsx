@@ -184,135 +184,177 @@ export default function PublicExplorePortal() {
 
   if (parsed.listingId) {
     return (
-      <main className="mx-auto min-h-screen max-w-3xl space-y-5 p-6">
-        <div className="flex items-center justify-between">
-          <a href="/explore" className="text-sm font-medium text-emerald-700 hover:underline">← Back to Mana Explore</a>
-          <a href="/" className="text-sm font-medium text-slate-700 hover:underline">Sign in</a>
-        </div>
-        {loading ? (
-          <div className="grid min-h-40 place-items-center"><Spinner label="Loading listing" /></div>
-        ) : notFound || !detail ? (
-          <Card><CardContent className="p-6">
-            <EmptyState title="Listing not found" description="This listing does not exist or is not publicly visible." />
-          </CardContent></Card>
-        ) : (
-          <Card><CardContent className="space-y-4 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <PageHeader title={detail.title} description={detail.subtitle || undefined} />
-              <Badge variant="default">{detail.module.replace('_', ' ')}</Badge>
-            </div>
-            {detail.description ? <p className="text-sm leading-relaxed text-slate-700">{detail.description}</p> : null}
-            {detail.tags?.length ? (
-              <div className="flex flex-wrap gap-1.5">
-                {detail.tags.map((tag) => <Badge key={tag} variant="default">{tag}</Badge>)}
+      <div className="min-h-screen bg-[var(--background)]">
+        <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+            <a href="/explore" className="inline-flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] font-heading text-base font-bold text-white">M</span>
+              <span className="font-heading text-lg font-bold text-[var(--foreground)]">Mana <span className="font-sans text-xs font-medium text-[var(--muted-foreground)]">Explore</span></span>
+            </a>
+            <a href="/" className="inline-flex h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--mana-accent-hover)]">
+              Sign in
+            </a>
+          </div>
+        </header>
+        <main className="mx-auto max-w-3xl space-y-5 p-4 py-6 sm:p-6">
+          <a href="/explore" className="inline-flex items-center text-sm font-semibold text-[var(--primary)] hover:underline">
+            ← Back to Mana Explore
+          </a>
+          {loading ? (
+            <div className="grid min-h-40 place-items-center"><Spinner label="Loading listing" /></div>
+          ) : notFound || !detail ? (
+            <Card><CardContent className="p-6">
+              <EmptyState title="Listing not found" description="This listing does not exist or is not publicly visible." />
+            </CardContent></Card>
+          ) : (
+            <Card><CardContent className="space-y-4 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <PageHeader title={detail.title} description={detail.subtitle || undefined} />
+                <Badge variant="primary">{detail.module.replace('_', ' ')}</Badge>
               </div>
-            ) : null}
-            <div className="pt-2">
-              <a href="/" className="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">
-                Sign in to participate
-              </a>
-            </div>
-          </CardContent></Card>
-        )}
-      </main>
+              {detail.description ? <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">{detail.description}</p> : null}
+              {detail.tags?.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {detail.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}
+                </div>
+              ) : null}
+              <div className="border-t border-[var(--border)] pt-4">
+                <a href="/" className="inline-flex h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--mana-accent-hover)]">
+                  Sign in to participate
+                </a>
+              </div>
+            </CardContent></Card>
+          )}
+        </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl space-y-6 p-6">
-      <Card><CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-        <PageHeader
-          title={city ? `Mana Explore — ${city}` : 'Mana Explore'}
-          description="Discover public events, sports, groceries, marketplace listings, and local services — no residential society required."
-        />
-        <a href="/" className="inline-flex shrink-0 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
-          Sign in
-        </a>
-      </CardContent></Card>
-
-      <Card><CardContent className="space-y-4 p-5">
-        <form
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            setNearbyActive(false);
-            setGeoStatus('');
-            void fetchList();
-          }}
-        >
-          <Input placeholder="Search cricket, fresh, event..." value={query} onChange={(e) => setQuery(e.target.value)} />
-          <Input placeholder="City (e.g. Hyderabad)" value={city} onChange={(e) => setCity(e.target.value)} />
-          <Input placeholder="Area (e.g. Miyapur)" value={area} onChange={(e) => setArea(e.target.value)} />
-          <select
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-          >
-            {CATEGORIES.map((c) => <option key={c.key || 'ALL'} value={c.key}>{c.label}</option>)}
-          </select>
-          <Button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</Button>
-        </form>
-
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <select
-            aria-label="Nearby radius"
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-            value={radiusKm}
-            onChange={(e) => setRadiusKm(e.target.value)}
-          >
-            <option value="5">Within 5 km</option>
-            <option value="15">Within 15 km</option>
-            <option value="30">Within 30 km</option>
-            <option value="50">Within 50 km</option>
-          </select>
-          <Button type="button" size="sm" variant="secondary" disabled={loading} onClick={handleUseMyLocation}>
-            Use my location
-          </Button>
-          {nearbyActive ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setNearbyActive(false);
-                setGeoStatus('');
-                void fetchList();
-              }}
-            >
-              Clear location
-            </Button>
-          ) : null}
-          {geoStatus ? <span className="text-xs text-emerald-700">{geoStatus}</span> : null}
+    <div className="min-h-screen bg-[var(--background)]">
+      <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <a href="/explore" className="inline-flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] font-heading text-base font-bold text-white">M</span>
+            <div className="flex flex-col leading-none">
+              <span className="font-heading text-base font-bold text-[var(--foreground)]">Mana</span>
+              <span className="text-xs text-[var(--muted-foreground)]">Public Explore</span>
+            </div>
+          </a>
+          <a href="/" className="inline-flex h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--mana-accent-hover)]">
+            Sign in
+          </a>
         </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-6 p-4 py-6 sm:p-6">
+        <Card><CardContent className="space-y-4 p-6">
+          <Badge variant="primary">Signed-out preview</Badge>
+          <PageHeader
+            title={city ? `Mana Explore — ${city}` : 'Explore Mana communities & public events'}
+            description="Discover public events, sports, groceries, marketplace listings, and local services — no residential society required."
+          />
+
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((c) => (
+              <Button
+                key={c.key || 'ALL'}
+                type="button"
+                size="sm"
+                variant={type === c.key ? 'primary' : 'outline'}
+                onClick={() => setType(c.key)}
+              >
+                {c.label}
+              </Button>
+            ))}
+          </div>
+
+          <form
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              setNearbyActive(false);
+              setGeoStatus('');
+              void fetchList();
+            }}
+          >
+            <Input placeholder="Search cricket, fresh, event..." value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Input placeholder="City (e.g. Hyderabad)" value={city} onChange={(e) => setCity(e.target.value)} />
+            <Input placeholder="Area (e.g. Miyapur)" value={area} onChange={(e) => setArea(e.target.value)} />
+            <select
+              aria-label="Listing category"
+              className="h-10 rounded-lg border border-[var(--border)] bg-[var(--input-background)] px-3 py-2 text-sm text-[var(--foreground)]"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+            >
+              {CATEGORIES.map((c) => <option key={c.key || 'ALL'} value={c.key}>{c.label}</option>)}
+            </select>
+            <Button type="submit" disabled={loading}>{loading ? 'Searching…' : 'Search'}</Button>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <select
+              aria-label="Nearby radius"
+              className="h-9 rounded-lg border border-[var(--border)] bg-[var(--input-background)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
+              value={radiusKm}
+              onChange={(e) => setRadiusKm(e.target.value)}
+            >
+              <option value="5">Within 5 km</option>
+              <option value="15">Within 15 km</option>
+              <option value="30">Within 30 km</option>
+              <option value="50">Within 50 km</option>
+            </select>
+            <Button type="button" size="sm" variant="outline" disabled={loading} onClick={handleUseMyLocation}>
+              Use my location
+            </Button>
+            {nearbyActive ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setNearbyActive(false);
+                  setGeoStatus('');
+                  void fetchList();
+                }}
+              >
+                Clear location
+              </Button>
+            ) : null}
+            {geoStatus ? <span className="text-xs font-medium text-[var(--mana-success)]">{geoStatus}</span> : null}
+          </div>
+        </CardContent></Card>
 
         {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
 
         {loading ? (
           <div className="grid min-h-32 place-items-center"><Spinner label="Loading public listings" /></div>
         ) : listings.length === 0 ? (
-          <EmptyState
-            title="No matching public listings"
-            description="Only publicly published records appear here. Private community content always stays behind sign-in."
-          />
+          <Card><CardContent className="p-6">
+            <EmptyState
+              title="No matching public listings"
+              description="Only publicly published records appear here. Private community content always stays behind sign-in."
+            />
+          </CardContent></Card>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {listings.map((item) => (
               <a
                 key={item.id}
                 href={`/explore/listing/${item.id}`}
-                className="block rounded-lg border border-slate-200 p-4 transition hover:border-emerald-400"
+                className="card-hover-lift block rounded-xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-sm transition hover:border-[var(--primary)]"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-semibold text-slate-900">{item.title}</h2>
-                  <Badge variant="default">{item.module.replace('_', ' ')}</Badge>
+                  <h2 className="font-heading text-base font-semibold text-[var(--foreground)]">{item.title}</h2>
+                  <Badge variant="primary">{item.module.replace('_', ' ')}</Badge>
                 </div>
-                {item.subtitle ? <p className="mt-1 text-xs text-slate-500">{item.subtitle}</p> : null}
-                {item.description ? <p className="mt-2 line-clamp-2 text-sm text-slate-600">{item.description}</p> : null}
+                {item.subtitle ? <p className="mt-1 text-xs font-medium text-[var(--muted-foreground)]">{item.subtitle}</p> : null}
+                {item.description ? <p className="mt-2 line-clamp-2 text-sm text-[var(--muted-foreground)]">{item.description}</p> : null}
               </a>
             ))}
           </div>
         )}
-      </CardContent></Card>
-    </main>
+      </main>
+    </div>
   );
 }

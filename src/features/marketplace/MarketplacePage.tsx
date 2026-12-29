@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { createMarketplaceApi, type MarketplaceCategory, type MarketplaceListing, type PageResponse } from '@manacommunityapp/api-sdk';
-import { Button, Card, CardContent, EmptyState, FormField, Input, PageHeader, Select, Spinner } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, EmptyState, FormField, Input, NotificationBanner, PageHeader, Select, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { useCart } from './CartContext';
 import { readMarketplaceSearch } from './search-state';
@@ -114,28 +114,45 @@ export default function MarketplacePage() {
     });
   }
 
+  const hasActiveFilters = Boolean(search || params.get('category') || params.get('minPrice') || params.get('maxPrice') || (params.get('sort') && params.get('sort') !== 'newest') || listingSearch.sellerId);
+
+  function resetFilters() {
+    setParams(new URLSearchParams());
+  }
+
   return (
     <div className="space-y-5">
-      <PageHeader title="Marketplace" description="Discover listings available in your selected community." />
-      <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6" onSubmit={submitSearch}>
-        <FormField label="Search listings"><Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search by name or description" /></FormField>
-        <FormField label="Category">
-          <Select value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="">All categories</option>
-            {categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
-          </Select>
-        </FormField>
-        <FormField label="Minimum price"><Input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="₹0" /></FormField>
-        <FormField label="Maximum price"><Input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="No limit" /></FormField>
-        <FormField label="Sort by"><Select value={sort} onChange={(event) => setSort(event.target.value)}>
-          <option value="newest">Newest</option>
-          <option value="price_asc">Price: low to high</option>
-          <option value="price_desc">Price: high to low</option>
-        </Select></FormField>
-        <div className="flex items-end"><Button type="submit">Apply filters</Button></div>
-      </form>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title="Marketplace" description="Discover listings available in your selected community." />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate('/marketplace/wishlist')}>Wishlist</Button>
+          <Button variant="outline" size="sm" onClick={() => navigate('/marketplace/cart')}>Cart ({cart.items.length})</Button>
+        </div>
+      </div>
+      <Card><CardContent className="p-4">
+        <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6" onSubmit={submitSearch}>
+          <FormField label="Search listings"><Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search by name or description" /></FormField>
+          <FormField label="Category">
+            <Select value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="">All categories</option>
+              {categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+            </Select>
+          </FormField>
+          <FormField label="Minimum price"><Input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="₹0" /></FormField>
+          <FormField label="Maximum price"><Input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="No limit" /></FormField>
+          <FormField label="Sort by"><Select value={sort} onChange={(event) => setSort(event.target.value)}>
+            <option value="newest">Newest</option>
+            <option value="price_asc">Price: low to high</option>
+            <option value="price_desc">Price: high to low</option>
+          </Select></FormField>
+          <div className="flex items-end gap-2">
+            <Button type="submit" className="flex-1">Apply</Button>
+            {hasActiveFilters ? <Button type="button" variant="outline" onClick={resetFilters}>Reset</Button> : null}
+          </div>
+        </form>
+      </CardContent></Card>
       {listingSearch.sellerId ? <div className="flex items-center gap-3 text-sm">
-        <span>Showing listings from seller #{listingSearch.sellerId}</span>
+        <Badge variant="primary">Seller #{listingSearch.sellerId}</Badge>
         <Button variant="outline" size="sm" onClick={() => {
           const next = new URLSearchParams(params);
           next.delete('sellerId');
@@ -143,21 +160,23 @@ export default function MarketplacePage() {
           setParams(next);
         }}>Show all sellers</Button>
       </div> : null}
-      {cart.message ? <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{cart.message}</p> : null}
-      {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
+      {cart.message ? <NotificationBanner variant="success">{cart.message}</NotificationBanner> : null}
+      {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
       {loading ? <div className="grid min-h-64 place-items-center"><Spinner label="Loading marketplace listings" /></div> : error && result.content.length === 0 ? null : result.content.length === 0 ? (
-        <Card><CardContent className="p-6"><EmptyState title="No listings found" description="Try a different search or category." /></CardContent></Card>
+        <Card><CardContent className="p-6"><EmptyState title="No listings found" description="Try a different search or reset your active filters." /></CardContent></Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {result.content.map((item) => (
-            <Card key={item.id} className="overflow-hidden">
-              {item.imageUrls[0] ? <button className="block w-full" onClick={() => navigate('/marketplace/' + item.id)}><img src={item.imageUrls[0]} alt="" className="h-48 w-full object-cover" /></button> : null}
-              <CardContent className="space-y-3 p-4">
-                <p className="text-xs uppercase tracking-wide text-slate-500">{item.category} · {item.seller.fullName}</p>
-                <button className="text-left font-semibold hover:underline" onClick={() => navigate('/marketplace/' + item.id)}>{item.title}</button>
-                <p className="text-lg font-bold">{money(item.price)} <span className="text-sm font-normal text-slate-500">/ {item.priceUnit}</span></p>
-                {item.availableQuantity !== undefined ? <p className="text-xs text-slate-500">{item.availableQuantity} available</p> : null}
-                <div className="flex gap-2">
+            <Card key={item.id} className="card-hover-lift flex flex-col overflow-hidden">
+              {item.imageUrls[0] ? <button type="button" className="block w-full overflow-hidden bg-[var(--muted)]" onClick={() => navigate('/marketplace/' + item.id)}><img src={item.imageUrls[0]} alt="" className="h-48 w-full object-cover" /></button> : null}
+              <CardContent className="flex flex-1 flex-col justify-between gap-3 p-4">
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">{item.category} · {item.seller.fullName}</p>
+                  <button type="button" className="text-left font-heading text-base font-semibold text-[var(--foreground)] hover:text-[var(--primary)] hover:underline" onClick={() => navigate('/marketplace/' + item.id)}>{item.title}</button>
+                  <p className="font-mono text-lg font-bold text-[var(--foreground)] tabular-nums">{money(item.price)} <span className="font-sans text-sm font-normal text-[var(--muted-foreground)]">/ {item.priceUnit}</span></p>
+                  {item.availableQuantity !== undefined ? <p className="text-xs text-[var(--muted-foreground)] tabular-nums">{item.availableQuantity} available</p> : null}
+                </div>
+                <div className="flex gap-2 pt-1">
                   <Button className="flex-1" disabled={item.status !== 'ACTIVE' || item.availableQuantity === 0} onClick={() => addToCart(item)}>Add to cart</Button>
                   <Button variant="outline" disabled={item.status !== 'ACTIVE'} onClick={() => void toggleWishlist(item)}>{wishlistIds.has(item.id) ? 'Saved' : 'Save'}</Button>
                 </div>
@@ -168,7 +187,7 @@ export default function MarketplacePage() {
       )}
       {!loading && !error && (result.totalPages > 1 || page > 0) ? <div className="flex items-center justify-between">
         <Button variant="outline" disabled={page <= 0} onClick={() => changePage(Math.max(0, page - 1))}>Previous</Button>
-        <span className="text-sm text-slate-500">Page {page + 1} of {Math.max(1, result.totalPages)}</span>
+        <span className="text-sm text-[var(--muted-foreground)] tabular-nums">Page {page + 1} of {Math.max(1, result.totalPages)}</span>
         <Button variant="outline" disabled={page + 1 >= result.totalPages} onClick={() => changePage(Math.min(result.totalPages - 1, page + 1))}>Next</Button>
       </div> : null}
     </div>

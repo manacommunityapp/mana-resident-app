@@ -17,6 +17,15 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
+function badgeVariantForStatus(status: string): 'success' | 'warning' | 'danger' | 'primary' | 'outline' {
+  const s = status.toUpperCase();
+  if (s.includes('APPROV') || s.includes('CHECKED_IN') || s.includes('ACTIVE') || s.includes('DELIVERED')) return 'success';
+  if (s.includes('PENDING') || s.includes('WAIT') || s.includes('EXPECTED')) return 'warning';
+  if (s.includes('REJECT') || s.includes('DENI') || s.includes('CANCEL') || s.includes('REVOK')) return 'danger';
+  if (s.includes('INVIT') || s.includes('PASS')) return 'primary';
+  return 'outline';
+}
+
 export default function ResidentVisitorsAccessPage({
   communityId,
   initialTab = 'visitors',
@@ -138,18 +147,26 @@ export default function ResidentVisitorsAccessPage({
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-3" role="tablist" aria-label="Visitors and access sections">
         {(
           [
-            ['visitors', 'Visitors & Approvals'],
-            ['whitelist', 'Whitelist'],
-            ['parcels-vehicles', 'Parcels & Vehicle Passes'],
-            ['child-safety', 'Child Exit Security'],
-            ['events-amenity', 'Amenity Invites & Passes'],
-          ] as Array<[VisitorsAccessTab, string]>
-        ).map(([id, label]) => (
-          <Button key={id} variant={tab === id ? 'primary' : 'outline'} size="sm" onClick={() => setTab(id)}>
-            {label}
+            ['visitors', 'Visitors & Approvals', pendingVisitors.length],
+            ['whitelist', 'Whitelist', whitelist.length],
+            ['parcels-vehicles', 'Parcels & Vehicle Passes', parcels.length + visitorPasses.length],
+            ['child-safety', 'Child Exit Security', exitRequests.length],
+            ['events-amenity', 'Amenity Invites & Passes', amenityInvites.length],
+          ] as Array<[VisitorsAccessTab, string, number]>
+        ).map(([id, label, count]) => (
+          <Button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            variant={tab === id ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab(id)}
+          >
+            <span>{label}</span>
+            {count > 0 ? <Badge variant={tab === id ? 'outline' : 'primary'} className={tab === id ? 'border-white/30 bg-white/20 text-white' : ''}>{count}</Badge> : null}
           </Button>
         ))}
       </div>
@@ -197,17 +214,20 @@ export default function ResidentVisitorsAccessPage({
           )}
 
           <Card>
-            <CardHeader><CardTitle>Recent & Pre-Approved Visitors</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Recent &amp; Pre-Approved Visitors</CardTitle></CardHeader>
             <CardContent className="space-y-2">
-              {myVisitors.length === 0 ? <EmptyState title="No visitor records" description="Pre-approved and gate-logged visitors will appear here." /> : myVisitors.map((v, idx) => (
-                <div key={String(v.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                  <div>
-                    <p className="font-medium">{textOf(v, 'name', 'visitorName')}</p>
-                    <p className="text-xs text-slate-500">OTP/Code: {textOf(v, 'passCode', 'otp', 'purpose')}</p>
+              {myVisitors.length === 0 ? <EmptyState title="No visitor records" description="Pre-approved and gate-logged visitors will appear here." /> : myVisitors.map((v, idx) => {
+                const status = textOf(v, 'status');
+                return (
+                  <div key={String(v.id ?? idx)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-sm">
+                    <div>
+                      <p className="font-semibold text-[var(--foreground)]">{textOf(v, 'name', 'visitorName')}</p>
+                      <p className="mt-0.5 font-mono text-xs text-[var(--muted-foreground)] tabular-nums">OTP/Code: {textOf(v, 'passCode', 'otp', 'purpose')}</p>
+                    </div>
+                    <Badge variant={badgeVariantForStatus(status)}>{status}</Badge>
                   </div>
-                  <Badge>{textOf(v, 'status')}</Badge>
-                </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         </div>

@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigat
 import { type AccessSubject, evaluatePortalAccess, hasAnyRole, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
-import { AppShell, AuthPanel, Badge, Button, Card, CardContent, PageHeader, Spinner, UserProfileMenu } from '@manacommunityapp/ui-kit';
+import { Badge, AuthPanel, Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api, onUnauthorized } from './lib/api';
 import { CartProvider } from './features/marketplace/CartContext';
 import CartPage from './features/marketplace/CartPage';
@@ -54,6 +54,9 @@ import ResidentCommunityExtPage from './features/resident/ResidentCommunityExtPa
 import ResidentInsuranceHubPage from './features/resident/ResidentInsuranceHubPage';
 import ResidentPaymentsAiPage from './features/resident/ResidentPaymentsAiPage';
 import ResidentHouseholdDailyHelpPage from './features/resident/ResidentHouseholdDailyHelpPage';
+import ResidentShell from './components/ResidentShell';
+import ResidentUserMenu from './components/ResidentUserMenu';
+import MobileBottomNav, { resolveMobileBottomGroup } from './components/MobileBottomNav';
 import { resolveResidentLegacyUrl } from './lib/legacy-routes';
 import './index.css';
 
@@ -107,7 +110,22 @@ function featureAllowed(user: StoredUser, modules: string[], permissions: string
 }
 
 function FeatureUnavailable({ title }: { title: string }) {
-  return <Card><CardContent className="p-6"><PageHeader title={title + ' unavailable'} description="The community module and required account permission must be enabled to open this feature." /></CardContent></Card>;
+  const navigate = useNavigate();
+  return (
+    <Card>
+      <CardContent className="space-y-4 p-6">
+        <Badge variant="outline">Module disabled</Badge>
+        <PageHeader
+          title={`${title} is unavailable`}
+          description="This community module or required account permission is not enabled for your current residence."
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => navigate('/')}>Back to Overview</Button>
+          <Button variant="outline" onClick={() => navigate('/my-mana')}>Open My Mana</Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogout(): void; busy: boolean }) {
@@ -287,29 +305,31 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
     ] },
   ];
 
+  const communityLabel = user.communityName || 'Community #' + user.communityId;
+  const unitLabel = [user.block, user.flatNo || user.flatNumber].filter(Boolean).join('-');
+
   return (
-    <AppShell
-      brand={<span className="font-bold tracking-tight text-white">Mana</span>}
-      portalName="Resident"
-      sidebarVariant="brand"
-      activeItemId={activeItemId}
-      navGroups={navGroups}
-      onNavigate={(item) => { if (item.href) navigate(item.href); }}
-      headerActions={<Badge variant="success">{user.communityName || 'Community #' + user.communityId}</Badge>}
-      userMenu={
-        <UserProfileMenu
-          name={user.fullName || user.email || String(user.userId)}
-          email={user.email}
-          roleLabel={user.role || 'Resident'}
-          contextLabel={user.communityName || 'Community #' + user.communityId}
-          profileHref="/my-mana"
-          onProfileClick={() => navigate('/my-mana')}
-          onLogout={onLogout}
-          busy={busy}
-        />
-      }
-    >
-      <Routes>
+    <>
+      <ResidentShell
+        communityId={user.communityId}
+        communityName={communityLabel}
+        unitLabel={unitLabel || undefined}
+        activeItemId={activeItemId}
+        navGroups={navGroups}
+        onNavigate={(href) => navigate(href)}
+        userMenu={
+          <ResidentUserMenu
+            name={user.fullName || user.email || String(user.userId)}
+            email={user.email}
+            roleLabel={user.role || 'Resident'}
+            contextLabel={unitLabel ? `${communityLabel} · ${unitLabel}` : communityLabel}
+            onNavigate={(href) => navigate(href)}
+            onLogout={onLogout}
+            busy={busy}
+          />
+        }
+      >
+        <Routes>
         <Route path="/visitors" element={<ResidentVisitorsAccessPage communityId={user.communityId} initialTab="visitors" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/move-requests" element={<ResidentMoveAndGroupInvitesPage initialTab="move-requests" />} />
         <Route path="/visitors/group-invites" element={<ResidentMoveAndGroupInvitesPage initialTab="group-invites" />} />
@@ -425,9 +445,21 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
           <Route path="group-orders" element={<ResidentMarketplaceExtPage initialTab="group-buying" />} />
           <Route path=":listingId" element={<ListingDetailPage />} />
         </Route>
-        <Route path="*" element={<Card><CardContent className="p-6"><PageHeader title="Page not found" description="This route has not been extracted into the resident portal." /></CardContent></Card>} />
+        <Route path="*" element={
+          <Card>
+            <CardContent className="space-y-4 p-6">
+              <Badge variant="outline">Not found</Badge>
+              <PageHeader title="Page not found" description="This route is not available in the resident portal." />
+              <div>
+                <Button onClick={() => navigate('/')}>Back to Overview</Button>
+              </div>
+            </CardContent>
+          </Card>
+        } />
       </Routes>
-    </AppShell>
+      </ResidentShell>
+      <MobileBottomNav activeGroup={resolveMobileBottomGroup(location.pathname)} onNavigate={(href) => navigate(href)} />
+    </>
   );
 }
 
@@ -546,8 +578,8 @@ export default function App() {
           await establishSession(await auth.getMe());
         }}
         footer={
-          <div className="border-t pt-3 text-center">
-            <a href="/explore" className="text-sm font-medium text-emerald-700 hover:underline">
+          <div className="border-t border-[var(--border)] pt-3 text-center">
+            <a href="/explore" className="text-sm font-semibold text-[var(--primary)] hover:underline">
               Explore public activities without signing in →
             </a>
           </div>
