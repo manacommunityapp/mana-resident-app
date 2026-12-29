@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { createEcosystemApi } from '@manacommunityapp/api-sdk';
 import type { BbpsBillerSummary, SchoolBusSummary, SmartMeterSummary, VoucherSummary } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Select, Spinner, StatCard } from '@manacommunityapp/ui-kit';
@@ -137,13 +138,14 @@ export default function ResidentMoneyMobilityPage() {
             </Button>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant={billsTab === 'pending' ? 'primary' : 'outline'} onClick={() => setBillsTab('pending')}>
             Pending ({pendingBills.length})
           </Button>
           <Button size="sm" variant={billsTab === 'history' ? 'primary' : 'outline'} onClick={() => setBillsTab('history')}>
             Paid History ({paidBills.length})
           </Button>
+          {pendingBills.length > 0 ? <Link to="/society-dues" className="text-sm font-medium text-[var(--primary)] underline">Pay these bills</Link> : null}
         </div>
         {loading ? <Spinner label="Loading maintenance bills" /> : (() => {
           const rows = billsTab === 'pending' ? pendingBills : paidBills;

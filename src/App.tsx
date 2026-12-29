@@ -26,6 +26,7 @@ import ResidentAnalyticsPage from './ResidentAnalyticsPage';
 import ResidentWorkforcePage from './ResidentWorkforcePage';
 import ResidentSocialPage from './ResidentSocialPage';
 import ResidentNoticesPage from './ResidentNoticesPage';
+import ResidentDuesPage from './ResidentDuesPage';
 import ResidentFreshPage from './ResidentFreshPage';
 import ResidentSearchDiscoveryPage from './ResidentSearchDiscoveryPage';
 import ResidentKycPage from './ResidentKycPage';
@@ -195,6 +196,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
                 ? 'health-safety'
               : location.pathname === '/wallet' || location.pathname === '/mobility' || location.pathname === '/vouchers'
                 ? 'money-mobility'
+              : location.pathname === '/society-dues'
+                ? 'society-dues'
               : location.pathname === '/upi-payments'
                 ? 'upi-payments'
               : location.pathname === '/ai-chat'
@@ -278,6 +281,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       { id: 'verticals', label: 'Lifestyle & Verticals', href: '/jewellery' },
       { id: 'kitty-party', label: 'Kitty & Circles', href: '/kitty-party' },
       { id: 'money-mobility', label: 'Wallet & Mobility', href: '/wallet' },
+      { id: 'society-dues', label: 'Society dues', href: '/society-dues' },
       { id: 'upi-payments', label: 'UPI Pay & History', href: '/upi-payments' },
       { id: 'personal-finance', label: 'Personal Finance & Gold', href: '/personal-finance' },
       { id: 'insurance', label: 'Insurance Hub', href: '/insurance' },
@@ -346,6 +350,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/amenity-access" element={<ResidentVisitorsAccessPage communityId={user.communityId} initialTab="events-amenity" canViewChildExitDashboard={canViewChildExitDashboard} />} />
         <Route path="/community-hub" element={<ResidentCommunityExtPage initialTab="forum" canViewPantry={canViewPantry} />} />
         <Route path="/insurance" element={<ResidentInsuranceHubPage />} />
+        <Route path="/society-dues" element={<ResidentDuesPage />} />
         <Route path="/upi-payments" element={<ResidentPaymentsAiPage initialTab="upi" />} />
         <Route path="/ai-chat" element={<ResidentPaymentsAiPage initialTab="ai-chat" />} />
         <Route path="/mkit" element={<ResidentPaymentsAiPage initialTab="mkit" />} />
