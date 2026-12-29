@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createHubApi } from '@manacommunityapp/api-sdk';
-import type { CommunityNoticeSummary } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, EmptyState, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 
-const hubApi = createHubApi(api);
+/** What the server sends: the text of a notice is its `body`. */
+interface Notice {
+  id: number; title: string; body: string; category?: string | null; priority?: string | null; pinned?: boolean;
+  requiresAcknowledgement?: boolean; acknowledgedByCurrentUser?: boolean; createdAt?: string | null;
+}
 
 export default function ResidentNoticesPage() {
-  const [notices, setNotices] = useState<CommunityNoticeSummary[]>([]);
+  const [notices, setNotices] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -17,7 +19,7 @@ export default function ResidentNoticesPage() {
     setLoading(true);
     setError('');
     try {
-      setNotices(await hubApi.getActiveNotices());
+      setNotices((await api.get<Notice[] | null>('/v1/notices')) ?? []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to load announcements.');
     } finally {
@@ -32,8 +34,8 @@ export default function ResidentNoticesPage() {
     setError('');
     setStatusMsg('');
     try {
-      const updated = await hubApi.acknowledgeNotice(id);
-      setNotices((cur) => cur.map((n) => (n.id === id ? { ...n, ...updated, acknowledged: true } : n)));
+      const updated = await api.post<Notice>(`/v1/notices/${id}/acknowledge`, {});
+      setNotices((cur) => cur.map((n) => (n.id === id ? { ...n, ...updated, acknowledgedByCurrentUser: true } : n)));
       setStatusMsg('Notice acknowledged.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not acknowledge notice.');
@@ -67,13 +69,13 @@ export default function ResidentNoticesPage() {
                     {item.category ? <Badge>{item.category}</Badge> : null}
                   </div>
                   <span className="text-xs text-slate-500">
-                    {item.publishedAt || item.createdAt ? new Date(item.publishedAt || item.createdAt!).toLocaleDateString() : ''}
+                    {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}
                   </span>
                 </div>
-                <p className="text-sm text-slate-700 whitespace-pre-wrap">{item.content}</p>
+                <p className="text-sm text-slate-700 whitespace-pre-wrap">{item.body}</p>
                 {item.requiresAcknowledgement ? (
                   <div className="pt-2">
-                    {item.acknowledged ? (
+                    {item.acknowledgedByCurrentUser ? (
                       <Badge variant="success">Acknowledged</Badge>
                     ) : (
                       <Button size="sm" disabled={busyId === item.id} onClick={() => void acknowledge(item.id)}>

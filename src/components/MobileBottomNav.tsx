@@ -117,6 +117,7 @@ export function resolveMobileBottomGroup(pathname: string): MobileBottomNavProps
     pathname === '/wallet' ||
     pathname === '/mobility' ||
     pathname === '/vouchers' ||
+    pathname === '/society-dues' ||
     pathname === '/upi-payments' ||
     pathname === '/personal-finance' ||
     pathname === '/insurance'
