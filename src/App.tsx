@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigat
 import { type AccessSubject, evaluatePortalAccess, hasAnyRole, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
 import { createAuthApi, ManaApiError, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
-import { Badge, AuthPanel, Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api, onUnauthorized } from './lib/api';
 import { CartProvider } from './features/marketplace/CartContext';
 import CartPage from './features/marketplace/CartPage';
@@ -57,6 +57,7 @@ import ResidentPaymentsAiPage from './features/resident/ResidentPaymentsAiPage';
 import ResidentHouseholdDailyHelpPage from './features/resident/ResidentHouseholdDailyHelpPage';
 import ResidentShell from './components/ResidentShell';
 import ResidentUserMenu from './components/ResidentUserMenu';
+import ResidentAuthPage from './components/ResidentAuthPage';
 import MobileBottomNav, { resolveMobileBottomGroup } from './components/MobileBottomNav';
 import { resolveResidentLegacyUrl } from './lib/legacy-routes';
 import './index.css';
@@ -450,6 +451,8 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
           <Route path="group-orders" element={<ResidentMarketplaceExtPage initialTab="group-buying" />} />
           <Route path=":listingId" element={<ListingDetailPage />} />
         </Route>
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/register" element={<Navigate to="/" replace />} />
         <Route path="*" element={
           <Card>
             <CardContent className="space-y-4 p-6">
@@ -472,8 +475,6 @@ export default function App() {
   const [session, setSession] = useState<Session>({ status: 'loading' });
   const [sessionNotice, setSessionNotice] = useState('');
   const sessionStatusRef = useRef<Session['status']>('loading');
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
   const [selectedCommunity, setSelectedCommunity] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -520,21 +521,6 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await auth.login({ identifier: identifier.trim(), password });
-      setPassword('');
-      await establishSession(await auth.getMe());
-    } catch (cause) {
-      setError(messageOf(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function handleCommunitySelect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedCommunity) return;
@@ -572,23 +558,16 @@ export default function App() {
   }
 
   if (session.status === 'signed-out') {
+    const initialMode = window.location.pathname.startsWith('/register') ? 'signup-details' : 'login';
     return (
-      <AuthPanel
-        title="Sign in to Mana"
-        description="Use your Mana account to open your resident workspace."
+      <ResidentAuthPage
         auth={auth}
+        initialMode={initialMode}
         notice={sessionNotice || undefined}
         onAuthenticated={async () => {
           setSessionNotice('');
           await establishSession(await auth.getMe());
         }}
-        footer={
-          <div className="border-t border-[var(--border)] pt-3 text-center">
-            <a href="/explore" className="text-sm font-semibold text-[var(--primary)] hover:underline">
-              Explore public activities without signing in →
-            </a>
-          </div>
-        }
       />
     );
   }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, NotificationBanner, Spinner } from '@manacommunityapp/ui-kit';
 import { createCommunityEventsApi, createCommunityFacilitiesApi, type CommunityEventSummary, type CommunityFacilitySummary } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 
@@ -11,6 +11,16 @@ function displayDate(value?: string | null) {
   if (!value) return 'Date to be announced';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function eventDateParts(value?: string | null): { month: string; day: string } {
+  if (!value) return { month: 'TBD', day: '—' };
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { month: 'EVT', day: '•' };
+  return {
+    month: date.toLocaleDateString(undefined, { month: 'short' }).toUpperCase(),
+    day: String(date.getDate()).padStart(2, '0'),
+  };
 }
 
 export default function ResidentOverviewPage({
@@ -56,99 +66,191 @@ export default function ResidentOverviewPage({
   }, [refresh]);
 
   const activeFacilities = facilities.filter((item) => item.status?.toUpperCase() !== 'INACTIVE');
+  const nextEvent = events[0];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <PageHeader
-              title={`Welcome${name ? `, ${name}` : ''}`}
-              description={`Here is what needs your attention today at ${community}.`}
-            />
-            <Badge variant="success">Active residence</Badge>
+    <div className="space-y-4">
+      {/* Hero Welcome Card */}
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3.5 shadow-[0_1px_2px_0_rgba(15,23,42,0.04)] md:flex-row md:items-center">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FAF5] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#00513B]">
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00D09C] opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#00D09C]" />
+              </span>
+              Verified resident · Live
+            </span>
+            {nextEvent ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#855300]">
+                {nextEvent.title} · {displayDate(nextEvent.startDate)}
+              </span>
+            ) : null}
           </div>
+
+          <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
+            Welcome{name ? `, ${name}` : ''}
+          </h1>
+          <p className="text-xs text-[var(--muted-foreground)] sm:text-[13px]">
+            Here is what needs your attention today at <span className="font-semibold text-[var(--foreground)]">{community}</span>.
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button size="md" variant="outline" onClick={() => void refresh()} disabled={loading}>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+          <Button size="sm" variant="outline" className="min-h-[40px] px-3.5" onClick={() => void refresh()} disabled={loading}>
             {loading ? 'Refreshing…' : 'Refresh'}
           </Button>
           <Link
             to="/visitors"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] shadow-sm transition-colors hover:bg-[var(--mana-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-4 text-[13px] font-semibold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] transition-colors hover:bg-[#004AC6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2"
           >
-            Invite visitor
+            + Invite visitor
           </Link>
         </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Active workspace" value="Resident" helper="Community super-app" />
-        <StatCard label="Residence" value={community} helper="Selected community" />
-        {canViewEvents ? (
-          <StatCard
-            label="Upcoming events"
-            value={<span className="tabular-nums">{loading ? '…' : String(events.length)}</span>}
-            helper={events[0]?.title ? `Next: ${events[0].title}` : 'Community calendar'}
-          />
-        ) : null}
-        {canViewFacilities ? (
-          <StatCard
-            label="Available facilities"
-            value={<span className="tabular-nums">{loading ? '…' : String(activeFacilities.length)}</span>}
-            helper="Clubhouse, courts & halls"
-          />
-        ) : null}
-      </div>
-
-      <section aria-label="Quick shortcuts" className="grid gap-5 xl:grid-cols-2">
-        <Card className="card-hover-lift">
-          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="space-y-1">
-              <Badge variant="primary">Health &amp; privacy</Badge>
-              <h2 className="font-heading text-lg font-semibold text-[var(--foreground)]">Mana Health Hub &amp; Biomarkers</h2>
-              <p className="text-sm text-[var(--muted-foreground)]">
-                Manage personal health records, lab report extraction, biomarker trends, medicines, sharing consents, and your AI Health Assistant.
-              </p>
-            </div>
-            <Link
-              to="/health"
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--mana-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            >
-              Open Health Hub
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card className="card-hover-lift">
-          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="space-y-1">
-              <Badge variant="info" className="bg-[var(--secondary)] text-[var(--secondary-foreground)]">Sports &amp; clubs</Badge>
-              <h2 className="font-heading text-lg font-semibold text-[var(--foreground)]">Sports &amp; Tournaments</h2>
-              <p className="text-sm text-[var(--muted-foreground)]">
-                Explore community tournaments, training sessions, coaches, live matches, and your player profile &amp; badges.
-              </p>
-            </div>
-            <Link
-              to="/sports"
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[var(--mana-secondary)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            >
-              Open Sports
-            </Link>
-          </CardContent>
-        </Card>
       </section>
 
-      <section aria-label="Community updates" className="grid gap-5 xl:grid-cols-2">
+      {/* 4-Column Summary KPI Cards */}
+      <section aria-label="Community summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Active workspace</span>
+              <h2 className="mt-0.5 truncate font-heading text-lg font-bold text-[var(--foreground)]">Resident</h2>
+            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#DBE1FF] text-[#0053DB]" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l7-4v18" /><path d="M19 21V11l-7-4" /></svg>
+            </span>
+          </div>
+          <p className="text-xs text-[var(--muted-foreground)]">{community}</p>
+        </article>
+
+        <article className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Visitors &amp; gate</span>
+              <h2 className="mt-0.5 font-heading text-lg font-bold text-[var(--foreground)]">Passes &amp; entries</h2>
+            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#855300]" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 12h6" /><path d="M12 9v6" /></svg>
+            </span>
+          </div>
+          <Link to="/visitors" className="text-xs font-semibold text-[#2563EB] hover:underline">
+            Manage gate &amp; parcels →
+          </Link>
+        </article>
+
         {canViewEvents ? (
-          <Card>
+          <article className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Upcoming events</span>
+                <h2 className="mt-0.5 font-heading text-lg font-bold text-[var(--foreground)] tabular-nums">
+                  {loading ? '…' : `${events.length} scheduled`}
+                </h2>
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#DBE1FF] text-[#0053DB]" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
+              </span>
+            </div>
+            <p className="truncate text-xs text-[var(--muted-foreground)]">
+              {nextEvent?.title ? `Next: ${nextEvent.title}` : 'Community calendar'}
+            </p>
+          </article>
+        ) : null}
+
+        {canViewFacilities ? (
+          <article className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Available facilities</span>
+                <h2 className="mt-0.5 font-heading text-lg font-bold text-[var(--foreground)] tabular-nums">
+                  {loading ? '…' : `${activeFacilities.length} open`}
+                </h2>
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#E6FAF5] text-[#006247]" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /><path d="M12 8v8" /></svg>
+              </span>
+            </div>
+            <p className="truncate text-xs text-[var(--muted-foreground)]">Clubhouse, courts &amp; halls</p>
+          </article>
+        ) : null}
+      </section>
+
+      {/* Quick Shortcuts (4-card grid matching Stitch) */}
+      <section aria-label="Quick shortcuts" className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-heading text-base font-semibold text-[var(--foreground)]">Quick shortcuts</h2>
+          <Link to="/resident-tools" className="text-[13px] font-semibold text-[#2563EB] hover:underline">
+            All modules →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            to="/health"
+            className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 hover:border-[#2563EB]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-heading text-[15px] font-semibold text-[var(--foreground)]">Health Hub</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#DBE1FF] text-[#0053DB]" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
+              </span>
+            </div>
+            <p className="text-xs text-[var(--muted-foreground)]">Lab reports, biomarkers &amp; privacy consent</p>
+          </Link>
+
+          <Link
+            to="/sports"
+            className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 hover:border-[#00D09C]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-heading text-[15px] font-semibold text-[var(--foreground)]">Sports &amp; Leagues</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6FAF5] text-[#006247]" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg>
+              </span>
+            </div>
+            <p className="text-xs text-[var(--muted-foreground)]">Tournaments, trainers &amp; live court slots</p>
+          </Link>
+
+          <Link
+            to="/fresh"
+            className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 hover:border-[#00D09C]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-heading text-[15px] font-semibold text-[var(--foreground)]">Mana Fresh</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#E6FAF5] text-[#006247]" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /></svg>
+              </span>
+            </div>
+            <p className="text-xs text-[var(--muted-foreground)]">Daily produce, milk &amp; subscriptions</p>
+          </Link>
+
+          <Link
+            to="/society-dues"
+            className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 hover:border-[#F59E0B]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-heading text-[15px] font-semibold text-[var(--foreground)]">Dues &amp; UPI Pay</span>
+              <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#855300]">
+                Bills
+              </span>
+            </div>
+            <p className="text-xs text-[var(--muted-foreground)]">Maintenance bills, wallet &amp; UPI receipts</p>
+          </Link>
+        </div>
+      </section>
+
+      {/* Community Events & Facilities Lists */}
+      <section aria-label="Community updates" className="grid gap-4 xl:grid-cols-2">
+        {canViewEvents ? (
+          <Card className="rounded-2xl border-[var(--border)] shadow-[0_1px_2px_0_rgba(15,23,42,0.04)]">
             <CardHeader className="flex-row items-center justify-between gap-3">
               <div>
-                <CardTitle>Upcoming events</CardTitle>
-                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Community gatherings and workshops</p>
+                <CardTitle className="text-[15px]">Upcoming community events</CardTitle>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Open registrations and neighborhood gatherings</p>
               </div>
-              <Link className="text-sm font-semibold text-[var(--primary)] hover:underline" to="/events">
-                All events →
+              <Link className="text-[13px] font-semibold text-[#2563EB] hover:underline" to="/events">
+                View directory →
               </Link>
             </CardHeader>
             <CardContent>
@@ -167,22 +269,26 @@ export default function ResidentOverviewPage({
                 <EmptyState title="No upcoming events" description="Check back soon or browse community facilities and activities." />
               ) : (
                 <ul className="divide-y divide-[var(--border)]">
-                  {events.slice(0, 5).map((event) => (
-                    <li className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0" key={event.id}>
-                      <div className="min-w-0">
-                        <div className="font-semibold text-[var(--foreground)]">{event.title}</div>
-                        <div className="mt-0.5 text-sm text-[var(--muted-foreground)]">
-                          {event.location || event.venue || event.category || 'Community event'}
+                  {events.slice(0, 5).map((event) => {
+                    const parts = eventDateParts(event.startDate);
+                    return (
+                      <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={event.id}>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#EAEDFF] text-[#004AC6]">
+                            <span className="text-[10px] font-bold leading-none">{parts.month}</span>
+                            <span className="font-mono text-sm font-bold leading-tight tabular-nums">{parts.day}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-[13px] font-semibold text-[var(--foreground)]">{event.title}</div>
+                            <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
+                              {event.location || event.venue || event.category || 'Community event'}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <time className="font-mono text-xs font-medium text-[var(--muted-foreground)] tabular-nums">
-                          {displayDate(event.startDate)}
-                        </time>
                         {event.status ? <Badge variant="outline">{event.status}</Badge> : null}
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </CardContent>
@@ -190,13 +296,13 @@ export default function ResidentOverviewPage({
         ) : null}
 
         {canViewFacilities ? (
-          <Card>
+          <Card className="rounded-2xl border-[var(--border)] shadow-[0_1px_2px_0_rgba(15,23,42,0.04)]">
             <CardHeader className="flex-row items-center justify-between gap-3">
               <div>
-                <CardTitle>Community facilities</CardTitle>
+                <CardTitle className="text-[15px]">Community facilities</CardTitle>
                 <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Shared amenities open for booking</p>
               </div>
-              <Link className="text-sm font-semibold text-[var(--primary)] hover:underline" to="/facilities">
+              <Link className="text-[13px] font-semibold text-[#2563EB] hover:underline" to="/facilities">
                 All facilities →
               </Link>
             </CardHeader>
@@ -219,8 +325,8 @@ export default function ResidentOverviewPage({
                   {facilities.slice(0, 5).map((facility) => (
                     <li className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0" key={facility.id}>
                       <div className="min-w-0">
-                        <div className="font-semibold text-[var(--foreground)]">{facility.name}</div>
-                        <div className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+                        <div className="truncate text-[13px] font-semibold text-[var(--foreground)]">{facility.name}</div>
+                        <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
                           {facility.categoryName || facility.location || facility.building || 'Community facility'}
                         </div>
                       </div>

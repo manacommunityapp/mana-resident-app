@@ -72,7 +72,7 @@ export default function ResidentUserMenu({
       >
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--mana-accent-soft)] text-xs font-semibold text-[var(--accent-foreground)]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-semibold text-white"
         >
           {initials}
         </span>
@@ -96,7 +96,7 @@ export default function ResidentUserMenu({
           <div className="flex items-center gap-3 border-b border-[var(--border)] bg-[var(--muted)]/50 p-3.5">
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mana-accent-soft)] text-xs font-bold text-[var(--accent-foreground)]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white"
             >
               {initials}
             </span>
