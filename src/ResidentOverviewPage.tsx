@@ -1,16 +1,48 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, NotificationBanner, Spinner } from '@manacommunityapp/ui-kit';
-import { createCommunityEventsApi, createCommunityFacilitiesApi, type CommunityEventSummary, type CommunityFacilitySummary } from '@manacommunityapp/api-sdk';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  NotificationBanner,
+  Spinner,
+} from '@manacommunityapp/ui-kit';
+import {
+  createCommunityEventsApi,
+  createCommunityFacilitiesApi,
+  createPortalModulesApi,
+  type CommunityEventSummary,
+  type CommunityFacilitySummary,
+  type PortalRecord,
+  type ResidentFacilityBooking,
+} from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
+import { totalOwed, type Bill } from './lib/dues';
 
 const eventsApi = createCommunityEventsApi(api);
 const facilitiesApi = createCommunityFacilitiesApi(api);
+const ext = createPortalModulesApi(api);
+
+interface NoticeSummary {
+  id: number;
+  title: string;
+  body?: string;
+  category?: string | null;
+  priority?: string | null;
+  pinned?: boolean;
+  createdAt?: string | null;
+}
 
 function displayDate(value?: string | null) {
   if (!value) return 'Date to be announced';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 function eventDateParts(value?: string | null): { month: string; day: string } {
@@ -23,50 +55,133 @@ function eventDateParts(value?: string | null): { month: string; day: string } {
   };
 }
 
+function textOf(row: PortalRecord, ...keys: string[]): string {
+  for (const key of keys) {
+    const val = row[key];
+    if (val !== undefined && val !== null && String(val).trim() !== '') return String(val);
+  }
+  return '';
+}
+
+function formatInr(value: number): string {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
+}
+
 export default function ResidentOverviewPage({
   name,
   community,
+  unitLabel,
   canViewEvents,
   canViewFacilities,
+  canViewBookings = false,
 }: {
   name: string;
   community: string;
+  unitLabel?: string;
   canViewEvents: boolean;
   canViewFacilities: boolean;
+  canViewBookings?: boolean;
 }) {
   const [events, setEvents] = useState<CommunityEventSummary[]>([]);
   const [facilities, setFacilities] = useState<CommunityFacilitySummary[]>([]);
+  const [bookings, setBookings] = useState<ResidentFacilityBooking[]>([]);
+  const [notices, setNotices] = useState<NoticeSummary[]>([]);
+  const [pendingVisitors, setPendingVisitors] = useState<PortalRecord[]>([]);
+  const [myVisitors, setMyVisitors] = useState<PortalRecord[]>([]);
+  const [duesOwed, setDuesOwed] = useState<number | null>(null);
+
   const [eventError, setEventError] = useState('');
   const [facilityError, setFacilityError] = useState('');
+  const [noticesError, setNoticesError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [visitorBusyId, setVisitorBusyId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [eventResult, facilityResult] = await Promise.allSettled([
+    const [
+      eventResult,
+      facilityResult,
+      bookingResult,
+      noticeResult,
+      pendingResult,
+      visitorsResult,
+      billsResult,
+    ] = await Promise.allSettled([
       canViewEvents ? eventsApi.getUpcomingEvents() : Promise.resolve([] as CommunityEventSummary[]),
       canViewFacilities ? facilitiesApi.getFacilities() : Promise.resolve([] as CommunityFacilitySummary[]),
+      canViewBookings ? facilitiesApi.getMyBookings(0, 5) : Promise.resolve({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 5, empty: true }),
+      api.get<NoticeSummary[] | null>('/v1/notices'),
+      ext.listPendingVisitors(),
+      ext.listMyVisitors(),
+      api.get<Bill[] | null>('/finance/maintenance/bills/pending'),
     ]);
+
     if (eventResult.status === 'fulfilled') {
       setEvents(eventResult.value);
       setEventError('');
     } else {
       setEventError(eventResult.reason instanceof Error ? eventResult.reason.message : 'Events are unavailable right now.');
     }
+
     if (facilityResult.status === 'fulfilled') {
       setFacilities(facilityResult.value);
       setFacilityError('');
     } else {
       setFacilityError(facilityResult.reason instanceof Error ? facilityResult.reason.message : 'Facilities are unavailable right now.');
     }
+
+    if (bookingResult.status === 'fulfilled') {
+      setBookings(bookingResult.value.content ?? []);
+    } else {
+      setBookings([]);
+    }
+
+    if (noticeResult.status === 'fulfilled') {
+      setNotices(Array.isArray(noticeResult.value) ? noticeResult.value : []);
+      setNoticesError('');
+    } else {
+      setNotices([]);
+      setNoticesError(noticeResult.reason instanceof Error ? noticeResult.reason.message : 'Announcements are unavailable right now.');
+    }
+
+    setPendingVisitors(pendingResult.status === 'fulfilled' && Array.isArray(pendingResult.value) ? pendingResult.value : []);
+    setMyVisitors(visitorsResult.status === 'fulfilled' && Array.isArray(visitorsResult.value) ? visitorsResult.value : []);
+    setDuesOwed(billsResult.status === 'fulfilled' && Array.isArray(billsResult.value) ? totalOwed(billsResult.value) : null);
+
     setLoading(false);
-  }, [canViewEvents, canViewFacilities]);
+  }, [canViewEvents, canViewFacilities, canViewBookings]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
+  async function handleVisitorAction(id: string, approve: boolean) {
+    setVisitorBusyId(id);
+    setActionMessage(null);
+    try {
+      if (approve) {
+        await ext.approveVisitor(id);
+        setActionMessage({ variant: 'success', text: 'Visitor entry approved.' });
+      } else {
+        await ext.rejectVisitor(id);
+        setActionMessage({ variant: 'success', text: 'Visitor request declined / left at gate.' });
+      }
+      await refresh();
+    } catch (err) {
+      setActionMessage({
+        variant: 'error',
+        text: err instanceof Error ? err.message : 'Could not update visitor approval.',
+      });
+    } finally {
+      setVisitorBusyId(null);
+    }
+  }
+
   const activeFacilities = facilities.filter((item) => item.status?.toUpperCase() !== 'INACTIVE');
   const nextEvent = events[0];
+  const nextBooking = bookings.find((b) => ['CONFIRMED', 'PENDING', 'CHECKED_IN'].includes(b.status?.toUpperCase() ?? '')) ?? bookings[0];
+  const pendingGateVisitor = pendingVisitors[0];
 
   return (
     <div className="space-y-4">
@@ -92,7 +207,8 @@ export default function ResidentOverviewPage({
             Welcome{name ? `, ${name}` : ''}
           </h1>
           <p className="text-xs text-[var(--muted-foreground)] sm:text-[13px]">
-            Here is what needs your attention today at <span className="font-semibold text-[var(--foreground)]">{community}</span>.
+            Here is what needs your attention today at <span className="font-semibold text-[var(--foreground)]">{community}</span>
+            {unitLabel ? ` · ${unitLabel}` : ''}.
           </p>
         </div>
 
@@ -109,33 +225,45 @@ export default function ResidentOverviewPage({
         </div>
       </section>
 
+      {actionMessage ? (
+        <NotificationBanner variant={actionMessage.variant} onDismiss={() => setActionMessage(null)}>
+          {actionMessage.text}
+        </NotificationBanner>
+      ) : null}
+
       {/* 4-Column Summary KPI Cards */}
       <section aria-label="Community summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Active workspace</span>
-              <h2 className="mt-0.5 truncate font-heading text-lg font-bold text-[var(--foreground)]">Resident</h2>
+              <h2 className="mt-0.5 truncate font-heading text-lg font-bold text-[var(--foreground)]">{community}</h2>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#DBE1FF] text-[#0053DB]" aria-hidden="true">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l7-4v18" /><path d="M19 21V11l-7-4" /></svg>
             </span>
           </div>
-          <p className="text-xs text-[var(--muted-foreground)]">{community}</p>
+          <p className="truncate text-xs text-[var(--muted-foreground)]">{unitLabel || 'Resident workspace'}</p>
         </article>
 
         <article className="card-hover-lift flex flex-col justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Visitors &amp; gate</span>
-              <h2 className="mt-0.5 font-heading text-lg font-bold text-[var(--foreground)]">Passes &amp; entries</h2>
+              <h2 className="mt-0.5 font-heading text-lg font-bold text-[var(--foreground)] tabular-nums">
+                {loading
+                  ? '…'
+                  : pendingVisitors.length > 0
+                    ? `${pendingVisitors.length} awaiting`
+                    : `${myVisitors.length} logged`}
+              </h2>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#855300]" aria-hidden="true">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 12h6" /><path d="M12 9v6" /></svg>
             </span>
           </div>
           <Link to="/visitors" className="text-xs font-semibold text-[#2563EB] hover:underline">
-            Manage gate &amp; parcels →
+            {pendingVisitors.length > 0 ? 'Review gate approval →' : 'Manage gate & parcels →'}
           </Link>
         </article>
 
@@ -171,7 +299,9 @@ export default function ResidentOverviewPage({
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /><path d="M12 8v8" /></svg>
               </span>
             </div>
-            <p className="truncate text-xs text-[var(--muted-foreground)]">Clubhouse, courts &amp; halls</p>
+            <p className="truncate text-xs text-[var(--muted-foreground)]">
+              {nextBooking ? `Next: ${nextBooking.resourceName}` : 'Clubhouse, courts & halls'}
+            </p>
           </article>
         ) : null}
       </section>
@@ -231,61 +361,124 @@ export default function ResidentOverviewPage({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-heading text-[15px] font-semibold text-[var(--foreground)]">Dues &amp; UPI Pay</span>
-              <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#855300]">
-                Bills
-              </span>
+              {duesOwed === null ? (
+                <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-semibold text-[#855300]">
+                  Bills
+                </span>
+              ) : duesOwed > 0 ? (
+                <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#855300] tabular-nums">
+                  {formatInr(duesOwed)}
+                </span>
+              ) : (
+                <span className="rounded-full bg-[#E6FAF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#00513B]">
+                  All paid
+                </span>
+              )}
             </div>
             <p className="text-xs text-[var(--muted-foreground)]">Maintenance bills, wallet &amp; UPI receipts</p>
           </Link>
         </div>
       </section>
 
-      {/* Community Events & Facilities Lists */}
-      <section aria-label="Community updates" className="grid gap-4 xl:grid-cols-2">
-        {canViewEvents ? (
+      {/* Main 12-Col Split Workspace: Left (Events & Recent Notices) | Right (Main Gate & Next Booking) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left Column (7 cols) */}
+        <section aria-label="Events and announcements" className="space-y-4 lg:col-span-7">
+          {canViewEvents ? (
+            <Card className="rounded-2xl border-[var(--border)] shadow-[0_1px_2px_0_rgba(15,23,42,0.04)]">
+              <CardHeader className="flex-row items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-[15px]">Upcoming community events</CardTitle>
+                  <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Open registrations and neighborhood gatherings</p>
+                </div>
+                <Link className="text-[13px] font-semibold text-[#2563EB] hover:underline" to="/events">
+                  View directory →
+                </Link>
+              </CardHeader>
+              <CardContent>
+                {loading ? (
+                  <div className="grid min-h-28 place-items-center">
+                    <Spinner label="Loading upcoming events" />
+                  </div>
+                ) : eventError ? (
+                  <div className="space-y-3">
+                    <NotificationBanner variant="error">{eventError}</NotificationBanner>
+                    <Button size="sm" variant="outline" onClick={() => void refresh()}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : events.length === 0 ? (
+                  <EmptyState title="No upcoming events" description="Check back soon or browse community facilities and activities." />
+                ) : (
+                  <ul className="divide-y divide-[var(--border)]">
+                    {events.slice(0, 4).map((event) => {
+                      const parts = eventDateParts(event.startDate);
+                      return (
+                        <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={event.id}>
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#EAEDFF] text-[#004AC6]">
+                              <span className="text-[10px] font-bold leading-none">{parts.month}</span>
+                              <span className="font-mono text-sm font-bold leading-tight tabular-nums">{parts.day}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-semibold text-[var(--foreground)]">{event.title}</div>
+                              <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
+                                {event.location || event.venue || event.category || 'Community event'}
+                              </div>
+                            </div>
+                          </div>
+                          {event.status ? <Badge variant="outline">{event.status}</Badge> : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {/* Recent Notices */}
           <Card className="rounded-2xl border-[var(--border)] shadow-[0_1px_2px_0_rgba(15,23,42,0.04)]">
             <CardHeader className="flex-row items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-[15px]">Upcoming community events</CardTitle>
-                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Open registrations and neighborhood gatherings</p>
+                <CardTitle className="text-[15px]">Recent notices</CardTitle>
+                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Official circulars and community alerts</p>
               </div>
-              <Link className="text-[13px] font-semibold text-[#2563EB] hover:underline" to="/events">
-                View directory →
+              <Link className="text-[13px] font-semibold text-[#2563EB] hover:underline" to="/notices">
+                All notices →
               </Link>
             </CardHeader>
             <CardContent>
               {loading ? (
-                <div className="grid min-h-28 place-items-center">
-                  <Spinner label="Loading upcoming events" />
+                <div className="grid min-h-24 place-items-center">
+                  <Spinner label="Loading recent notices" />
                 </div>
-              ) : eventError ? (
+              ) : noticesError ? (
                 <div className="space-y-3">
-                  <NotificationBanner variant="error">{eventError}</NotificationBanner>
+                  <NotificationBanner variant="error">{noticesError}</NotificationBanner>
                   <Button size="sm" variant="outline" onClick={() => void refresh()}>
                     Retry
                   </Button>
                 </div>
-              ) : events.length === 0 ? (
-                <EmptyState title="No upcoming events" description="Check back soon or browse community facilities and activities." />
+              ) : notices.length === 0 ? (
+                <EmptyState title="No recent notices" description="Published society circulars and alerts will appear here." />
               ) : (
                 <ul className="divide-y divide-[var(--border)]">
-                  {events.slice(0, 5).map((event) => {
-                    const parts = eventDateParts(event.startDate);
+                  {notices.slice(0, 3).map((item) => {
+                    const p = item.priority?.toUpperCase();
+                    const variant = p === 'URGENT' ? 'danger' : p === 'HIGH' ? 'warning' : 'success';
+                    const label = p === 'URGENT' ? 'Urgent' : p === 'HIGH' ? 'Advisory' : item.category || 'Active';
                     return (
-                      <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={event.id}>
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-[#EAEDFF] text-[#004AC6]">
-                            <span className="text-[10px] font-bold leading-none">{parts.month}</span>
-                            <span className="font-mono text-sm font-bold leading-tight tabular-nums">{parts.day}</span>
-                          </div>
-                          <div className="min-w-0">
-                            <div className="truncate text-[13px] font-semibold text-[var(--foreground)]">{event.title}</div>
-                            <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
-                              {event.location || event.venue || event.category || 'Community event'}
-                            </div>
+                      <li key={item.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] font-semibold text-[var(--foreground)]">{item.title}</div>
+                          <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
+                            {item.body || (item.createdAt ? displayDate(item.createdAt) : 'Community notice')}
                           </div>
                         </div>
-                        {event.status ? <Badge variant="outline">{event.status}</Badge> : null}
+                        <Badge variant={variant} className="shrink-0">
+                          {label}
+                        </Badge>
                       </li>
                     );
                   })}
@@ -293,54 +486,179 @@ export default function ResidentOverviewPage({
               )}
             </CardContent>
           </Card>
-        ) : null}
+        </section>
 
-        {canViewFacilities ? (
+        {/* Right Column (5 cols): Main Gate Approval + Next Facility Booking + Facilities Preview */}
+        <section aria-label="Gate and bookings" className="space-y-4 lg:col-span-5">
+          {/* Main Gate / Visitor Action Card */}
           <Card className="rounded-2xl border-[var(--border)] shadow-[0_1px_2px_0_rgba(15,23,42,0.04)]">
-            <CardHeader className="flex-row items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-[15px]">Community facilities</CardTitle>
-                <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Shared amenities open for booking</p>
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                    {pendingGateVisitor ? 'Main Gate · Action needed' : 'Main Gate & Visitors'}
+                  </span>
+                  <h2 className="mt-0.5 truncate font-heading text-base font-bold text-[var(--foreground)]">
+                    {pendingGateVisitor
+                      ? textOf(pendingGateVisitor, 'name', 'visitorName') || 'Visitor at gate'
+                      : 'No pending gate approvals'}
+                  </h2>
+                </div>
+                {pendingGateVisitor ? (
+                  <Badge variant="warning">Awaiting approval</Badge>
+                ) : (
+                  <Badge variant="success">Clear</Badge>
+                )}
               </div>
-              <Link className="text-[13px] font-semibold text-[#2563EB] hover:underline" to="/facilities">
-                All facilities →
-              </Link>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="grid min-h-28 place-items-center">
-                  <Spinner label="Loading community facilities" />
-                </div>
-              ) : facilityError ? (
-                <div className="space-y-3">
-                  <NotificationBanner variant="error">{facilityError}</NotificationBanner>
-                  <Button size="sm" variant="outline" onClick={() => void refresh()}>
-                    Retry
-                  </Button>
-                </div>
-              ) : facilities.length === 0 ? (
-                <EmptyState title="No facilities listed" description="No shared facilities are configured for this community yet." />
+
+              {pendingGateVisitor ? (
+                <>
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    {textOf(pendingGateVisitor, 'purpose', 'notes') || 'Visitor waiting for entry confirmation'}{' '}
+                    {textOf(pendingGateVisitor, 'phone') ? (
+                      <span className="font-mono font-medium text-[var(--foreground)] tabular-nums">
+                        · {textOf(pendingGateVisitor, 'phone')}
+                      </span>
+                    ) : null}
+                  </p>
+                  <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] pt-3">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={visitorBusyId !== null}
+                      onClick={() => void handleVisitorAction(String(pendingGateVisitor.id ?? 0), false)}
+                    >
+                      Leave at gate
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="bg-[#2563EB] text-white hover:bg-[#004AC6]"
+                      disabled={visitorBusyId !== null}
+                      onClick={() => void handleVisitorAction(String(pendingGateVisitor.id ?? 0), true)}
+                    >
+                      {visitorBusyId === String(pendingGateVisitor.id ?? 0) ? 'Updating…' : 'Approve entry'}
+                    </Button>
+                  </div>
+                </>
               ) : (
-                <ul className="divide-y divide-[var(--border)]">
-                  {facilities.slice(0, 5).map((facility) => (
-                    <li className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0" key={facility.id}>
-                      <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-[var(--foreground)]">{facility.name}</div>
-                        <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
-                          {facility.categoryName || facility.location || facility.building || 'Community facility'}
-                        </div>
-                      </div>
-                      <Badge variant={facility.status?.toUpperCase() === 'ACTIVE' ? 'success' : 'default'}>
-                        {facility.status || 'Available'}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                  <span className="text-xs text-[var(--muted-foreground)]">
+                    {myVisitors.length > 0 ? `${myVisitors.length} recent visitor records` : 'Pre-approve guests or deliveries anytime.'}
+                  </span>
+                  <Link to="/visitors" className="shrink-0 text-xs font-semibold text-[#2563EB] hover:underline">
+                    Open Visitors →
+                  </Link>
+                </div>
               )}
             </CardContent>
           </Card>
-        ) : null}
-      </section>
+
+          {/* Next Facility Booking Card */}
+          {canViewBookings ? (
+            <Card className="rounded-2xl border-[var(--border)] shadow-[0_1px_2px_0_rgba(15,23,42,0.04)]">
+              <CardContent className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                      Next facility booking
+                    </span>
+                    <h2 className="mt-0.5 truncate font-heading text-base font-bold text-[var(--foreground)]">
+                      {nextBooking ? nextBooking.resourceName : 'No active bookings'}
+                    </h2>
+                  </div>
+                  {nextBooking ? (
+                    <Badge variant={nextBooking.status?.toUpperCase() === 'CONFIRMED' ? 'success' : 'warning'}>
+                      {nextBooking.status}
+                    </Badge>
+                  ) : null}
+                </div>
+
+                {nextBooking ? (
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--muted)] p-3">
+                    <p className="text-xs font-semibold text-[var(--foreground)]">
+                      {displayDate(nextBooking.bookingDate)} ·{' '}
+                      <span className="font-mono tabular-nums">
+                        {nextBooking.startTime || '—'}–{nextBooking.endTime || '—'}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+                      {nextBooking.resourceCategory || 'Community facility'} ·{' '}
+                      <span className="font-mono font-semibold text-[#006247] tabular-nums">
+                        {nextBooking.totalAmount == null || Number(nextBooking.totalAmount) === 0
+                          ? 'Free'
+                          : formatInr(Number(nextBooking.totalAmount))}
+                      </span>
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    Reserve badminton courts, clubhouse halls, or shared rooms.
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
+                  <Link to="/facilities" className="text-xs font-semibold text-[#2563EB] hover:underline">
+                    Browse facilities
+                  </Link>
+                  <Link
+                    to="/bookings"
+                    className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-[#E6FAF5] px-3.5 py-1.5 text-xs font-semibold text-[#00513B] transition-opacity hover:opacity-90"
+                  >
+                    {nextBooking ? 'Manage booking' : 'Book a facility'}
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {/* Facilities Directory Preview */}
+          {canViewFacilities ? (
+            <Card className="rounded-2xl border-[var(--border)] shadow-[0_1px_2px_0_rgba(15,23,42,0.04)]">
+              <CardHeader className="flex-row items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-[15px]">Community facilities</CardTitle>
+                  <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">Shared amenities open for booking</p>
+                </div>
+                <Link className="text-[13px] font-semibold text-[#2563EB] hover:underline" to="/facilities">
+                  All facilities →
+                </Link>
+              </CardHeader>
+              <CardContent>
+                {loading ? (
+                  <div className="grid min-h-24 place-items-center">
+                    <Spinner label="Loading community facilities" />
+                  </div>
+                ) : facilityError ? (
+                  <div className="space-y-3">
+                    <NotificationBanner variant="error">{facilityError}</NotificationBanner>
+                    <Button size="sm" variant="outline" onClick={() => void refresh()}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : facilities.length === 0 ? (
+                  <EmptyState title="No facilities listed" description="No shared facilities are configured for this community yet." />
+                ) : (
+                  <ul className="divide-y divide-[var(--border)]">
+                    {facilities.slice(0, 4).map((facility) => (
+                      <li className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0" key={facility.id}>
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] font-semibold text-[var(--foreground)]">{facility.name}</div>
+                          <div className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">
+                            {facility.categoryName || facility.location || facility.building || 'Community facility'}
+                          </div>
+                        </div>
+                        <Badge variant={facility.status?.toUpperCase() === 'ACTIVE' ? 'success' : 'default'}>
+                          {facility.status || 'Available'}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
+        </section>
+      </div>
     </div>
   );
 }

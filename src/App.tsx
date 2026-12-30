@@ -363,7 +363,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/health-safety" element={<ResidentHealthSafetyPage />} />
         <Route path="/group-buying" element={<ResidentMarketplaceExtPage initialTab="group-buying" canViewMarketplace={canViewMarketplace} />} />
         <Route path="/bazaar" element={<ResidentMarketplaceExtPage initialTab="bazaar" canViewMarketplace={canViewMarketplace} />} />
-        <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} />} />
+        <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} unitLabel={unitLabel || undefined} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} canViewBookings={canViewBookings} />} />
         <Route path="/social" element={<ResidentSocialPage />} />
         <Route path="/notices" element={<ResidentNoticesPage />} />
         <Route path="/deals" element={<ResidentDealsPage initialTab="offers" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />

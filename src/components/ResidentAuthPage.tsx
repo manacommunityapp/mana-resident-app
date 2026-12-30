@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Input, NotificationBanner, Select, type AuthPanelClient, type NotificationVariant } from '@manacommunityapp/ui-kit';
+import { api } from '../lib/api';
 
 export type ResidentAuthMode = 'login' | 'signup-details' | 'signup-otp' | 'forgot-email' | 'forgot-reset';
 
@@ -10,6 +11,22 @@ export interface ResidentAuthPageProps {
   notice?: string;
   noticeVariant?: NotificationVariant;
 }
+
+interface PublicCommunityOption {
+  id: number;
+  name: string;
+  type?: string | null;
+  city?: string | null;
+  area?: string | null;
+  active?: boolean | null;
+}
+
+interface CommunityBlockOption {
+  blockName: string;
+  floors?: Array<{ floor: number; flats: string[] }>;
+}
+
+type ResidencyRole = 'Owner' | 'Tenant' | 'Family';
 
 function errorText(cause: unknown): string {
   return cause instanceof Error && cause.message ? cause.message : 'Something went wrong. Please try again.';
@@ -65,9 +82,14 @@ export default function ResidentAuthPage({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [gender, setGender] = useState('OTHER');
+  const [selectedCommunityId, setSelectedCommunityId] = useState('');
+  const [communities, setCommunities] = useState<PublicCommunityOption[]>([]);
+  const [communitiesLoading, setCommunitiesLoading] = useState(false);
+  const [blocks, setBlocks] = useState<CommunityBlockOption[]>([]);
   const [inviteCode, setInviteCode] = useState('');
   const [block, setBlock] = useState('');
   const [flatNo, setFlatNo] = useState('');
+  const [residencyRole, setResidencyRole] = useState<ResidencyRole>('Owner');
   const [consent, setConsent] = useState(false);
   const [otp, setOtp] = useState('');
 
@@ -77,6 +99,53 @@ export default function ResidentAuthPage({
   const [resetPasswordValue, setResetPasswordValue] = useState('');
 
   const isSignup = mode === 'signup-details' || mode === 'signup-otp';
+  const needsUnit = Boolean(selectedCommunityId || inviteCode.trim());
+
+  // Load public communities list for the signup Community dropdown
+  useEffect(() => {
+    if (!isSignup || communities.length > 0 || communitiesLoading) return;
+    let active = true;
+    setCommunitiesLoading(true);
+    api
+      .get<PublicCommunityOption[]>('/communities')
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        setCommunities(list.filter((c) => c.active !== false));
+      })
+      .catch(() => {
+        // Optional dropdown: keep "Assign later" and invite code fallback available if unreachable
+      })
+      .finally(() => {
+        if (active) setCommunitiesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSignup, communities.length, communitiesLoading]);
+
+  // Load block -> floor -> flat options when a community is selected
+  useEffect(() => {
+    if (!selectedCommunityId) {
+      setBlocks([]);
+      return;
+    }
+    let active = true;
+    api
+      .get<CommunityBlockOption[]>(`/communities/${encodeURIComponent(selectedCommunityId)}/blocks`)
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        setBlocks(list);
+      })
+      .catch(() => {
+        if (active) setBlocks([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedCommunityId]);
+
+  const selectedBlockConfig = blocks.find((b) => b.blockName.toLowerCase() === block.trim().toLowerCase());
+  const suggestedFlats = selectedBlockConfig?.floors?.flatMap((f) => f.flats) ?? [];
 
   function switchMode(next: ResidentAuthMode) {
     setError('');
@@ -115,12 +184,12 @@ export default function ResidentAuthPage({
       setError('Passwords do not match.');
       return;
     }
-    if (!consent) {
-      setError('Please accept the Mana Terms and Privacy Notice to create your account.');
+    if (needsUnit && (!block.trim() || !flatNo.trim())) {
+      setError('Tower / Block and Flat number are required when joining a community.');
       return;
     }
-    if (inviteCode.trim() && (!block.trim() || !flatNo.trim())) {
-      setError('Block / Tower and Flat number are required when joining a community with an invite code.');
+    if (!consent) {
+      setError('Please accept the Mana Terms and Privacy Notice to create your account.');
       return;
     }
     setBusy(true);
@@ -152,18 +221,21 @@ export default function ResidentAuthPage({
     setInfo('');
     try {
       await auth.verifySignupOtp({ email: cleanedEmail, phone: cleanedPhone, code: cleanedCode });
-      await auth.register({
+      const parsedCommunityId = selectedCommunityId ? Number(selectedCommunityId) : undefined;
+      const occupancyStatus = residencyRole === 'Tenant' ? 'Tenant' : 'Owner';
+      const registerPayload = {
         fullName: fullName.trim(),
         email: cleanedEmail,
         phone: cleanedPhone,
         password: newPassword,
         gender,
-        ...(inviteCode.trim()
-          ? { inviteCode: inviteCode.trim(), block: block.trim(), flatNo: flatNo.trim() }
-          : {}),
+        ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
+        ...(parsedCommunityId && Number.isFinite(parsedCommunityId) ? { communityId: parsedCommunityId } : {}),
+        ...(needsUnit ? { block: block.trim(), flatNo: flatNo.trim(), userType: occupancyStatus, occupancyStatus, residentType: residencyRole === 'Family' ? 'Resident' : 'Resident' } : {}),
         emailOtpCode: cleanedCode,
         consentToPrivacyNotice: consent,
-      });
+      };
+      await auth.register(registerPayload);
       setNewPassword('');
       setConfirmPassword('');
       setOtp('');
@@ -279,7 +351,7 @@ export default function ResidentAuthPage({
           </a>
 
           {isSignup ? (
-            <Button variant="primary" size="sm" className="min-h-[40px] px-4" onClick={() => switchMode('login')}>
+            <Button variant="primary" size="sm" className="min-h-[40px] bg-[#2563EB] px-4 text-white hover:bg-[#004AC6]" onClick={() => switchMode('login')}>
               Sign in
             </Button>
           ) : (
@@ -291,7 +363,7 @@ export default function ResidentAuthPage({
       </header>
 
       {/* Main Auth Workspace */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Mobile Dark Summary Banner */}
         <div className="mb-4 rounded-2xl bg-[#0F172A] p-4 text-slate-100 shadow-sm lg:hidden">
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -304,7 +376,7 @@ export default function ResidentAuthPage({
           </h2>
           <p className="mt-1 text-xs text-slate-300">
             {isSignup
-              ? 'Verify your email and link an apartment invite code, or start exploring right away.'
+              ? 'Select your community or invite code, verify your email, and unlock society services.'
               : 'Access gate passes, UPI dues, court bookings, and community updates.'}
           </p>
         </div>
@@ -335,7 +407,7 @@ export default function ResidentAuthPage({
                       </span>
                       <div>
                         <p className="text-sm font-semibold text-white">Create personal identity</p>
-                        <p className="text-xs text-slate-400">Verify your email address with a 6-digit OTP and add your mobile number.</p>
+                        <p className="text-xs text-slate-400">Verify your mobile number and email address with a 6-digit OTP.</p>
                       </div>
                     </li>
                     <li className="flex items-start gap-3">
@@ -343,8 +415,8 @@ export default function ResidentAuthPage({
                         2
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">Optional community invite code</p>
-                        <p className="text-xs text-slate-400">Enter your invite code, tower/block, and flat number if you already have one.</p>
+                        <p className="text-sm font-semibold text-white">Select community &amp; unit</p>
+                        <p className="text-xs text-slate-400">Pick your community, tower/block, flat number, and residency role.</p>
                       </div>
                     </li>
                     <li className="flex items-start gap-3">
@@ -352,8 +424,8 @@ export default function ResidentAuthPage({
                         3
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">Access your workspace</p>
-                        <p className="text-xs text-slate-400">Join immediately via invite code or get verified by your society management desk.</p>
+                        <p className="text-sm font-semibold text-white">Management approval</p>
+                        <p className="text-xs text-slate-400">Instant with an invite code, or verified by your RWA desk.</p>
                       </div>
                     </li>
                   </ol>
@@ -362,7 +434,7 @@ export default function ResidentAuthPage({
                 <div className="rounded-xl border border-white/10 bg-white/5 p-4">
                   <p className="text-xs font-semibold text-[#00D09C]">Have a group or move-in invite?</p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                    Enter your invite code on the right along with your block and flat number to link your residence during sign-up.
+                    Enter your invite code on the right or pick your community from the dropdown to link your residence.
                   </p>
                 </div>
               </>
@@ -423,7 +495,7 @@ export default function ResidentAuthPage({
 
           {/* Right Form Panel (7 cols) */}
           <section className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7">
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--foreground)]">{heading}</h1>
               <p className="text-sm text-[var(--muted-foreground)]">{subtitle}</p>
             </div>
@@ -510,7 +582,8 @@ export default function ResidentAuthPage({
               ) : null}
 
               {mode === 'signup-details' ? (
-                <form className="space-y-3.5" onSubmit={handleSendSignupOtp}>
+                <form className="space-y-4" onSubmit={handleSendSignupOtp}>
+                  {/* Row 1: Full name & Mobile */}
                   <div className="grid gap-3.5 sm:grid-cols-2">
                     <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
                       Full name
@@ -540,7 +613,10 @@ export default function ResidentAuthPage({
                         />
                       </div>
                     </label>
+                  </div>
 
+                  {/* Row 2: Email & Invite code */}
+                  <div className="grid gap-3.5 sm:grid-cols-2">
                     <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
                       Email address
                       <Input
@@ -559,33 +635,121 @@ export default function ResidentAuthPage({
                       </span>
                       <Input
                         placeholder="e.g. MF-402B"
+                        className="font-mono uppercase"
                         value={inviteCode}
                         onChange={(e) => setInviteCode(e.target.value)}
                       />
                     </label>
+                  </div>
 
-                    {inviteCode.trim() ? (
-                      <>
-                        <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
-                          Block / Tower
-                          <Input required placeholder="e.g. Tower B" value={block} onChange={(e) => setBlock(e.target.value)} />
-                        </label>
-                        <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
-                          Flat number
-                          <Input required placeholder="e.g. Apt 402" value={flatNo} onChange={(e) => setFlatNo(e.target.value)} />
-                        </label>
-                      </>
-                    ) : null}
+                  {/* Row 3: Community select & Tower/Flat */}
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
+                      <span>
+                        Community <span className="font-normal text-[var(--muted-foreground)]">(optional)</span>
+                      </span>
+                      <Select
+                        value={selectedCommunityId}
+                        onChange={(e) => {
+                          setSelectedCommunityId(e.target.value);
+                          setBlock('');
+                          setFlatNo('');
+                        }}
+                      >
+                        <option value="">
+                          {communitiesLoading ? 'Loading communities…' : 'Assign later (Personal workspace)'}
+                        </option>
+                        {communities.map((community) => (
+                          <option key={community.id} value={String(community.id)}>
+                            {community.name}
+                            {community.city ? ` · ${community.city}` : ''}
+                          </option>
+                        ))}
+                      </Select>
+                    </label>
 
-                    <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)] sm:col-span-2">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
+                        <span>
+                          Block / Tower{needsUnit ? ' *' : ''}
+                        </span>
+                        <Input
+                          list={blocks.length > 0 ? 'register-block-options' : undefined}
+                          placeholder="e.g. Tower B"
+                          required={needsUnit}
+                          value={block}
+                          onChange={(e) => setBlock(e.target.value)}
+                        />
+                        {blocks.length > 0 ? (
+                          <datalist id="register-block-options">
+                            {blocks.map((b) => (
+                              <option key={b.blockName} value={b.blockName} />
+                            ))}
+                          </datalist>
+                        ) : null}
+                      </label>
+
+                      <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
+                        <span>
+                          Flat / Unit{needsUnit ? ' *' : ''}
+                        </span>
+                        <Input
+                          list={suggestedFlats.length > 0 ? 'register-flat-options' : undefined}
+                          placeholder="e.g. 402"
+                          required={needsUnit}
+                          value={flatNo}
+                          onChange={(e) => setFlatNo(e.target.value)}
+                        />
+                        {suggestedFlats.length > 0 ? (
+                          <datalist id="register-flat-options">
+                            {suggestedFlats.slice(0, 120).map((f) => (
+                              <option key={f} value={f} />
+                            ))}
+                          </datalist>
+                        ) : null}
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Row 4: Residency role & Gender */}
+                  <div className="grid gap-3.5 sm:grid-cols-12">
+                    <div className="space-y-1.5 sm:col-span-8">
+                      <span className="block text-[13px] font-semibold text-[var(--foreground)]">Residency role</span>
+                      <div role="radiogroup" aria-label="Residency role" className="grid grid-cols-3 gap-2">
+                        {(['Owner', 'Tenant', 'Family'] as const).map((role) => {
+                          const selected = residencyRole === role;
+                          return (
+                            <button
+                              key={role}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => setResidencyRole(role)}
+                              className={
+                                selected
+                                  ? 'min-h-[40px] rounded-lg border border-[#2563EB] bg-[#EAEDFF] px-3 py-1.5 text-xs font-semibold text-[#004AC6] transition-colors'
+                                  : 'min-h-[40px] rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--muted)]'
+                              }
+                            >
+                              {role}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)] sm:col-span-4">
                       Gender
                       <Select value={gender} onChange={(e) => setGender(e.target.value)}>
-                        <option value="OTHER">Prefer not to say / Other</option>
+                        <option value="OTHER">Other / Prefer not</option>
                         <option value="FEMALE">Female</option>
                         <option value="MALE">Male</option>
                       </Select>
                     </label>
+                  </div>
 
+                  {/* Row 5: Passwords */}
+                  <div className="grid gap-3.5 sm:grid-cols-2">
                     <label className="block space-y-1.5 text-[13px] font-semibold text-[var(--foreground)]">
                       Create password
                       <div className="relative">
@@ -624,7 +788,7 @@ export default function ResidentAuthPage({
                     </label>
                   </div>
 
-                  <label className="flex items-start gap-2.5 pt-1 text-xs text-[var(--muted-foreground)]">
+                  <label className="flex items-start gap-2.5 pt-0.5 text-xs text-[var(--muted-foreground)]">
                     <input
                       type="checkbox"
                       className="mt-0.5 h-4 w-4 rounded border-[var(--border)] text-[#2563EB] focus:ring-[#2563EB]"
@@ -632,7 +796,7 @@ export default function ResidentAuthPage({
                       onChange={(e) => setConsent(e.target.checked)}
                     />
                     <span>
-                      I agree to the Mana Terms and Privacy Notice and consent to processing my details to create this account.
+                      I agree to the Mana Terms and Privacy Policy. Unit verification is shared only with your selected society management desk.
                     </span>
                   </label>
 
@@ -641,7 +805,7 @@ export default function ResidentAuthPage({
                     className="h-11 w-full bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] hover:bg-[#004AC6]"
                     disabled={busy}
                   >
-                    {busy ? 'Sending verification code…' : 'Send verification code →'}
+                    {busy ? 'Sending verification code…' : 'Create resident account →'}
                   </Button>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5 text-xs sm:text-[13px]">
