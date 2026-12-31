@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Badge, Button, Card, CardContent, Input, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
-import { createAutomationApi, createResidentHelpdeskApi, type AutomationTicketTriageAnalysis, type CreateResidentHelpdeskTicket, type PageResponse, type ResidentHelpdeskTicket } from '@manacommunityapp/api-sdk';
+import { Badge, Button, Card, CardContent, Input, NodControlPanel, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { createAutomationApi, createNodApi, createResidentHelpdeskApi, NOD_PORTAL_PROFILES, type AutomationTicketTriageAnalysis, type CreateResidentHelpdeskTicket, type PageResponse, type ResidentHelpdeskTicket } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 
 const helpdesk = createResidentHelpdeskApi(api);
 const automationApi = createAutomationApi();
+const nodApi = createNodApi({ portal: 'resident' });
+const nodProfile = NOD_PORTAL_PROFILES.resident;
 const emptyForm: CreateResidentHelpdeskTicket = { subject: '', description: '', category: 'GENERAL', priority: 'MEDIUM' };
 
 export default function ResidentHelpdeskPage({ canCreate }: { canCreate: boolean }) {
@@ -85,5 +87,13 @@ export default function ResidentHelpdeskPage({ canCreate }: { canCreate: boolean
       {loading ? <Spinner label="Loading your helpdesk requests" /> : !result?.content.length ? <p className="text-sm text-slate-600">You have not submitted a helpdesk request yet.</p> : <div className="space-y-3">{result.content.map((ticket) => <article key={ticket.id} className="rounded-lg border p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><div className="font-semibold">{ticket.subject}</div><div className="mt-1 text-xs text-slate-500">{ticket.ticketNumber} · {ticket.category || 'GENERAL'} · {ticket.priority || 'MEDIUM'}</div></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{ticket.status}</span></div><p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{ticket.description}</p><div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500"><span>{ticket.locationArea || 'No location provided'}</span>{ticket.assignedToName ? <span>Assigned to {ticket.assignedToName}</span> : null}{ticket.slaDueAt ? <span>Target {new Date(ticket.slaDueAt).toLocaleString()}</span> : null}</div>{ticket.adminRemarks ? <p className="mt-3 rounded bg-slate-50 p-3 text-sm">Update: {ticket.adminRemarks}</p> : null}</article>)}</div>}
       {result && result.totalPages > 1 ? <div className="mt-4 flex items-center justify-between border-t pt-3"><span className="text-sm text-slate-500">Page {page + 1} of {result.totalPages}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={loading || page === 0} onClick={() => setPage((value) => value - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={loading || page + 1 >= result.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button></div></div> : null}
     </CardContent></Card>
+    <NodControlPanel
+      client={nodApi}
+      appId={nodProfile.id}
+      portalName={nodProfile.name}
+      skillName={nodProfile.skill}
+      defaultWorkflow={nodProfile.defaultWorkflows[0]}
+      guardrails={nodProfile.guardrails}
+    />
   </div>;
 }
