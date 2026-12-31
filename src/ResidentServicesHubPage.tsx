@@ -27,17 +27,19 @@ interface InsurancePolicy {
   status?: string;
 }
 
-export default function ResidentServicesHubPage() {
+export default function ResidentServicesHubPage({ memberName = 'Me' }: { memberName?: string }) {
   const [splits, setSplits] = useState<SplitBill[]>([]);
   const [chargers, setChargers] = useState<EvCharger[]>([]);
   const [policies, setPolicies] = useState<InsurancePolicy[]>([]);
   const [splitTitle, setSplitTitle] = useState('');
   const [splitTotal, setSplitTotal] = useState('');
+  const [splitWith, setSplitWith] = useState('');
   const [chatPrompt, setChatPrompt] = useState('');
   const [chatReply, setChatReply] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,20 +61,28 @@ export default function ResidentServicesHubPage() {
 
   async function createSplit(event: FormEvent) {
     event.preventDefault();
-    if (!splitTitle.trim() || !Number(splitTotal)) return;
+    const others = splitWith.split(',').map((name) => name.trim()).filter(Boolean);
+    if (!splitTitle.trim() || !Number(splitTotal) || others.length === 0) return;
     setBusy(true);
+    setError('');
+    setNotice('');
     try {
+      const share = Math.round((Number(splitTotal) / (others.length + 1)) * 100) / 100;
       await api.post('/v1/split/create', {
         title: splitTitle.trim(),
         total_amount: Number(splitTotal),
         split_type: 'EQUAL',
         category: 'OTHER',
-        members: [],
+        // The first person is the one who creates the split.
+        members: [memberName, ...others].map((name) => ({ name, share_amount: share })),
       });
       setSplitTitle('');
       setSplitTotal('');
+      setSplitWith('');
       setNotice('Split bill created.');
       await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not create the split.');
     } finally {
       setBusy(false);
     }
@@ -100,6 +110,7 @@ export default function ResidentServicesHubPage() {
         description="Split shared resident expenses, check EV charger availability, ask the Mana AI concierge, and review policies."
         actions={<Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>Refresh</Button>}
       />
+      {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
       {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -112,9 +123,10 @@ export default function ResidentServicesHubPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card><CardContent className="space-y-3 p-5">
             <h2 className="font-semibold">Split Shared Expense</h2>
-            <form className="grid gap-2 sm:grid-cols-3" onSubmit={createSplit}>
+            <form className="grid gap-2 sm:grid-cols-2" onSubmit={createSplit}>
               <Input required placeholder="Expense title (e.g. Badminton Lights)" value={splitTitle} onChange={(e) => setSplitTitle(e.target.value)} />
               <Input required type="number" min="1" placeholder="Total ₹" value={splitTotal} onChange={(e) => setSplitTotal(e.target.value)} />
+              <Input required placeholder="Split with (names, separated by commas)" value={splitWith} onChange={(e) => setSplitWith(e.target.value)} />
               <Button size="sm" type="submit" disabled={busy}>Create split</Button>
             </form>
             {splits.map((s) => (

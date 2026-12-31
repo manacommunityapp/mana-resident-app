@@ -14,6 +14,11 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
+function firstTenure(product: PortalRecord): { tenureMonths: number; rate: number } {
+  const tenures = (Array.isArray(product.tenures) ? product.tenures : []) as Array<{ months?: number; rate?: number }>;
+  return { tenureMonths: Number(tenures[0]?.months ?? 12), rate: Number(tenures[0]?.rate ?? product.interestRate ?? 0) };
+}
+
 export default function ResidentPersonalFinancePage({
   canViewSimulations = false,
 }: {
@@ -42,11 +47,16 @@ export default function ResidentPersonalFinancePage({
 
   const [txnTitle, setTxnTitle] = useState('');
   const [txnAmount, setTxnAmount] = useState('');
+  const [txnAccountId, setTxnAccountId] = useState('');
   const [goalName, setGoalName] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
   const [goldInr, setGoldInr] = useState('1000');
   const [rechargeNumber, setRechargeNumber] = useState('');
-  const [rechargeAmount, setRechargeAmount] = useState('299');
+  const [rechargeOperator, setRechargeOperator] = useState('');
+  const [rechargeCircle, setRechargeCircle] = useState('');
+  const [rechargeType, setRechargeType] = useState('PREPAID');
+  const [rechargePlan, setRechargePlan] = useState('');
+  const [plans, setPlans] = useState<PortalRecord[]>([]);
   const [khataName, setKhataName] = useState('');
 
   const loadAll = useCallback(async () => {
@@ -91,6 +101,24 @@ export default function ResidentPersonalFinancePage({
 
   useEffect(() => { void loadAll(); }, [loadAll]);
 
+  const circlesOf = operators.find((op) => String(op.id) === rechargeOperator)?.circles;
+  const circles = Array.isArray(circlesOf) ? circlesOf.map(String) : [];
+  const chosenPlan = plans.find((plan) => String(plan.id) === rechargePlan);
+
+  async function chooseOperator(operatorId: string) {
+    setRechargeOperator(operatorId);
+    setRechargeCircle('');
+    setRechargePlan('');
+    setPlans([]);
+    if (!operatorId) return;
+    try {
+      const list = await api.get<PortalRecord[]>(`/v1/recharge/plans?operatorId=${encodeURIComponent(operatorId)}`);
+      setPlans(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setNotice({ variant: 'error', text: err instanceof Error ? err.message : 'Could not load the plans.' });
+    }
+  }
+
   async function runAction(msg: string, fn: () => Promise<unknown>) {
     setBusy(true);
     setNotice(null);
@@ -107,9 +135,10 @@ export default function ResidentPersonalFinancePage({
 
   async function handleAddTransaction(e: FormEvent) {
     e.preventDefault();
-    if (!txnTitle.trim() || !txnAmount) return;
+    const accountId = txnAccountId || String(accounts[0]?.id ?? '');
+    if (!txnTitle.trim() || !txnAmount || !accountId) return;
     await runAction('Expense/transaction recorded.', async () => {
-      await ext.createPersonalTransaction({ description: txnTitle.trim(), amount: Number(txnAmount), type: 'EXPENSE' });
+      await ext.createPersonalTransaction({ description: txnTitle.trim(), amount: Number(txnAmount), type: 'EXPENSE', accountId });
       setTxnTitle(''); setTxnAmount('');
     });
   }
@@ -155,7 +184,17 @@ export default function ResidentPersonalFinancePage({
               <form className="flex flex-wrap gap-2" onSubmit={handleAddTransaction}>
                 <Input placeholder="Description" value={txnTitle} onChange={(e) => setTxnTitle(e.target.value)} required />
                 <Input type="number" placeholder="Amount INR" value={txnAmount} onChange={(e) => setTxnAmount(e.target.value)} required />
-                <Button type="submit" disabled={busy}>Add</Button>
+                <select
+                  aria-label="Paid from account"
+                  className="rounded-lg border px-3 py-2 text-sm"
+                  value={txnAccountId || String(accounts[0]?.id ?? '')}
+                  onChange={(e) => setTxnAccountId(e.target.value)}
+                  required
+                >
+                  {accounts.length === 0 ? <option value="">No accounts yet</option> : null}
+                  {accounts.map((a) => <option key={String(a.id)} value={String(a.id)}>{textOf(a, 'name', 'bankName')}</option>)}
+                </select>
+                <Button type="submit" disabled={busy || accounts.length === 0}>Add</Button>
               </form>
               {txns.slice(0, 8).map((t, idx) => (
                 <div key={String(t.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
@@ -202,10 +241,10 @@ export default function ResidentPersonalFinancePage({
               {fdProducts.map((fd, idx) => (
                 <div key={String(fd.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                   <div>
-                    <p className="font-semibold">{textOf(fd, 'name', 'bankName')}</p>
-                    <p className="text-xs text-slate-500">{textOf(fd, 'interestRate', 'rate')}% p.a. · {textOf(fd, 'tenureMonths')} months</p>
+                    <p className="font-semibold">{textOf(fd, 'bank', 'name')}</p>
+                    <p className="text-xs text-slate-500">{textOf(fd, 'interestRate', 'rate')}% p.a. · {firstTenure(fd).tenureMonths} months</p>
                   </div>
-                  <Button size="sm" disabled={busy} onClick={() => void runAction('FD booking submitted.', () => ext.bookFd({ productId: fd.id, amount: 10000 }))}>Book INR 10k</Button>
+                  <Button size="sm" disabled={busy} onClick={() => void runAction('FD booking submitted.', () => ext.bookFd({ productId: fd.id, principal: 10000, ...firstTenure(fd) }))}>Book INR 10k</Button>
                 </div>
               ))}
               {myFds.length > 0 && <p className="pt-2 text-xs font-semibold text-slate-600">My Active FDs: {myFds.length}</p>}
@@ -217,7 +256,7 @@ export default function ResidentPersonalFinancePage({
             <CardContent className="space-y-3">
               <div className="flex gap-2">
                 <Input type="number" placeholder="Buy amount INR" value={goldInr} onChange={(e) => setGoldInr(e.target.value)} />
-                <Button disabled={busy} onClick={() => void runAction('Digital gold purchased.', () => ext.buyGold({ amountInr: Number(goldInr) || 1000 }))}>Buy Gold</Button>
+                <Button disabled={busy} onClick={() => void runAction('Digital gold purchased.', () => ext.buyGold({ amount_inr: Number(goldInr) || 1000, purity: '24K' }))}>Buy Gold</Button>
               </div>
               {goldHoldings.length === 0 ? <EmptyState title="No gold holdings yet" description="Start with as little as INR 100." /> : goldHoldings.map((h, idx) => (
                 <div key={String(h.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
@@ -241,7 +280,7 @@ export default function ResidentPersonalFinancePage({
                     <p className="font-semibold">{textOf(f, 'fundName', 'name')}</p>
                     <p className="text-xs text-slate-500">NAV INR {textOf(f, 'nav')} · {textOf(f, 'category')}</p>
                   </div>
-                  <Button size="sm" disabled={busy} onClick={() => void runAction('SIP/investment initiated.', () => ext.investMutualFund({ fundId: f.id, amount: 2000 }))}>Invest INR 2k</Button>
+                  <Button size="sm" disabled={busy} onClick={() => void runAction('SIP/investment initiated.', () => ext.investMutualFund({ fund_id: f.id, amount: 2000, type: 'LUMPSUM' }))}>Invest INR 2k</Button>
                 </div>
               ))}
               {mfHoldings.length > 0 && <p className="text-xs text-slate-500">Existing MF folios: {mfHoldings.length}</p>}
@@ -277,10 +316,38 @@ export default function ResidentPersonalFinancePage({
           <Card>
             <CardHeader><CardTitle>Mobile / Utility Recharge</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-xs text-slate-500">Supported operators loaded: {operators.length}</p>
-              <Input placeholder="Subscriber / Mobile number" value={rechargeNumber} onChange={(e) => setRechargeNumber(e.target.value)} />
-              <Input type="number" placeholder="Amount INR" value={rechargeAmount} onChange={(e) => setRechargeAmount(e.target.value)} />
-              <Button disabled={busy || !rechargeNumber.trim()} onClick={() => void runAction('Recharge request submitted.', () => ext.initiateRecharge({ subscriberNumber: rechargeNumber.trim(), amount: Number(rechargeAmount) || 299 }))}>Recharge Now</Button>
+              <Input inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" value={rechargeNumber} onChange={(e) => setRechargeNumber(e.target.value.replace(/\D/g, ''))} />
+              <div className="flex flex-wrap gap-2">
+                <select aria-label="Operator" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={rechargeOperator} onChange={(e) => void chooseOperator(e.target.value)}>
+                  <option value="">Operator</option>
+                  {operators.map((op) => <option key={String(op.id)} value={String(op.id)}>{textOf(op, 'name')}</option>)}
+                </select>
+                <select aria-label="Circle" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={rechargeCircle} disabled={!rechargeOperator} onChange={(e) => setRechargeCircle(e.target.value)}>
+                  <option value="">Circle</option>
+                  {circles.map((circle) => <option key={circle} value={circle}>{circle}</option>)}
+                </select>
+                <select aria-label="Connection type" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={rechargeType} onChange={(e) => setRechargeType(e.target.value)}>
+                  <option value="PREPAID">Prepaid</option>
+                  <option value="POSTPAID">Postpaid</option>
+                </select>
+              </div>
+              <select aria-label="Plan" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={rechargePlan} disabled={!rechargeOperator} onChange={(e) => setRechargePlan(e.target.value)}>
+                <option value="">Plan</option>
+                {plans.map((plan) => <option key={String(plan.id)} value={String(plan.id)}>INR {textOf(plan, 'price')} · {textOf(plan, 'validity')} · {textOf(plan, 'data')}</option>)}
+              </select>
+              <Button
+                disabled={busy || rechargeNumber.length !== 10 || !chosenPlan || !rechargeCircle}
+                onClick={() => chosenPlan && void runAction('Recharge saved as pending. No payment has been taken.', () => ext.initiateRecharge({
+                  mobileNumber: rechargeNumber,
+                  operatorId: rechargeOperator,
+                  circle: rechargeCircle,
+                  planId: chosenPlan.id,
+                  amount: Number(chosenPlan.price),
+                  rechargeType,
+                }))}
+              >
+                Request recharge
+              </Button>
             </CardContent>
           </Card>
 

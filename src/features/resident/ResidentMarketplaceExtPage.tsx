@@ -47,6 +47,7 @@ export default function ResidentMarketplaceExtPage({
   const [lostType, setLostType] = useState('LOST');
   const [lostLocation, setLostLocation] = useState('');
   const [demandTitle, setDemandTitle] = useState('');
+  const [demandCategory, setDemandCategory] = useState('GROCERIES');
   const [bidAmount, setBidAmount] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -223,8 +224,15 @@ export default function ResidentMarketplaceExtPage({
             <CardHeader><CardTitle>Request Collective Deal (Demand Board)</CardTitle></CardHeader>
             <CardContent className="flex flex-wrap gap-3">
               <Input placeholder="What should neighbors buy together?" value={demandTitle} onChange={(e) => setDemandTitle(e.target.value)} className="max-w-md" />
+              <select aria-label="Category" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={demandCategory} onChange={(e) => setDemandCategory(e.target.value)}>
+                <option value="GROCERIES">Groceries</option>
+                <option value="ELECTRONICS">Electronics</option>
+                <option value="HOME">Home and furniture</option>
+                <option value="SERVICES">Services</option>
+                <option value="OTHER">Other</option>
+              </select>
               <Button disabled={busy || !demandTitle.trim()} onClick={() => void runAction('Demand request posted.', async () => {
-                await ext.createGroupBuyingDemand({ title: demandTitle.trim(), itemName: demandTitle.trim() });
+                await ext.createGroupBuyingDemand({ title: demandTitle.trim(), category: demandCategory });
                 setDemandTitle('');
               })}>Request Group Deal</Button>
             </CardContent>

@@ -376,7 +376,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/discover" element={<ResidentSearchDiscoveryPage />} />
         <Route path="/kyc" element={<ResidentKycPage communityId={user.communityId} />} />
         <Route path="/property" element={<ResidentPropertyPage />} />
-        <Route path="/resident-tools" element={<ResidentServicesHubPage />} />
+        <Route path="/resident-tools" element={<ResidentServicesHubPage memberName={user.fullName || undefined} />} />
         <Route path="/events" element={canViewEvents ? <ResidentCommunityPage kind="events" canRegister={canRegister} communityId={user.communityId} /> : <FeatureUnavailable title="Events" />} />
         <Route path="/events/live/:eventId" element={canViewEvents ? <EventLiveStreamPage /> : <FeatureUnavailable title="Events" />} />
         <Route path="/facilities" element={canViewFacilities ? <ResidentCommunityPage kind="facilities" /> : <FeatureUnavailable title="Facilities" />} />

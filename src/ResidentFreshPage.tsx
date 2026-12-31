@@ -231,7 +231,18 @@ export default function ResidentFreshPage() {
     setBusy(true);
     setError('');
     try {
-      await freshApi.addDailyBasketItem({ productId, quantity: 1, deliveryDaysMask: subDaysMask || 127 });
+      const mask = subDaysMask || 127;
+      await api.post('/v1/daily-basket/items', {
+        productId,
+        quantity: 1,
+        mon: (mask & 1) !== 0,
+        tue: (mask & 2) !== 0,
+        wed: (mask & 4) !== 0,
+        thu: (mask & 8) !== 0,
+        fri: (mask & 16) !== 0,
+        sat: (mask & 32) !== 0,
+        sun: (mask & 64) !== 0,
+      });
       setNotice('Item added to your Daily Basket.');
       await load();
     } catch (cause) {
@@ -251,7 +262,7 @@ export default function ResidentFreshPage() {
           setBusy(false);
           return;
         }
-        await freshApi.pauseDailyBasket({ pauseFrom, pauseTo, reason: 'Resident vacation pause' });
+        await api.post('/v1/daily-basket/pause', { pauseStartDate: pauseFrom, pauseEndDate: pauseTo, reason: 'Resident vacation pause' });
         setNotice(`Daily Basket paused from ${pauseFrom} to ${pauseTo}.`);
       } else {
         await freshApi.resumeDailyBasket();

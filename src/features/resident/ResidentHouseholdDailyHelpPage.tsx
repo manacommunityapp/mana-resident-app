@@ -99,7 +99,7 @@ export default function ResidentHouseholdDailyHelpPage({ initialTab = 'unit-vehi
                 <option value="EV">EV</option>
               </select>
               <Button disabled={busy || !plate.trim()} onClick={() => void runAction('Vehicle registered.', async () => {
-                await ext.addHouseholdVehicle({ plateNumber: plate.trim().toUpperCase(), vehicleType });
+                await ext.addHouseholdVehicle({ vehicleNumber: plate.trim().toUpperCase(), vehicleType });
                 setPlate('');
               })}>Add Vehicle</Button>
             </CardContent>

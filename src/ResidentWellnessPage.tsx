@@ -18,7 +18,7 @@ const PORTIONS = ['SMALL', 'STANDARD', 'LARGE'] as const;
 
 export default function ResidentWellnessPage() {
   const [calories, setCalories] = useState('2000');
-  const [steps, setSteps] = useState('8000');
+  const [waterMl, setWaterMl] = useState('2000');
   const [plans, setPlans] = useState<WellnessBasketPlanSummary[]>([]);
   const [subscription, setSubscription] = useState<WellnessSubscriberSummary | null>(null);
   const [menuWeek, setMenuWeek] = useState<WellnessMenuWeekSummary | null>(null);
@@ -54,8 +54,9 @@ export default function ResidentWellnessPage() {
         eco.getMyWellnessSwaps().catch(() => []),
         eco.getWellnessClusters().catch(() => []),
       ]);
-      if (prof?.dailyCalorieGoal) setCalories(String(prof.dailyCalorieGoal));
-      if (prof?.dailyStepGoal) setSteps(String(prof.dailyStepGoal));
+      const saved = prof as { dailyCalorieTarget?: number | null; dailyWaterTargetMl?: number | null } | null;
+      if (saved?.dailyCalorieTarget) setCalories(String(saved.dailyCalorieTarget));
+      if (saved?.dailyWaterTargetMl) setWaterMl(String(saved.dailyWaterTargetMl));
       setPlans(Array.isArray(bp) ? bp : []);
       setSubscription(sub);
       setMenuWeek(menu);
@@ -75,7 +76,9 @@ export default function ResidentWellnessPage() {
     setError('');
     setNotice('');
     try {
-      await eco.updateWellnessProfile({ dailyCalorieGoal: Number(calories), dailyStepGoal: Number(steps) });
+      // Saving replaces the whole profile, so the rest of it is sent back unchanged.
+      const current = await api.get<Record<string, unknown>>('/wellness/profile');
+      await api.put('/wellness/profile', { ...current, dailyCalorieTarget: Number(calories), dailyWaterTargetMl: Number(waterMl) });
       setNotice('Daily wellness targets updated.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to save targets.');
@@ -191,8 +194,8 @@ export default function ResidentWellnessPage() {
       <Card><CardContent className="space-y-3 p-5">
         <h2 className="font-semibold">Daily Targets</h2>
         <form className="grid gap-3 sm:grid-cols-3" onSubmit={saveGoals}>
-          <Input type="number" placeholder="Daily calories" value={calories} onChange={(e) => setCalories(e.target.value)} />
-          <Input type="number" placeholder="Daily steps" value={steps} onChange={(e) => setSteps(e.target.value)} />
+          <Input type="number" aria-label="Daily calories" placeholder="Daily calories" value={calories} onChange={(e) => setCalories(e.target.value)} />
+          <Input type="number" aria-label="Daily water in ml" placeholder="Daily water (ml)" value={waterMl} onChange={(e) => setWaterMl(e.target.value)} />
           <Button type="submit" size="sm" disabled={busy}>Save goals</Button>
         </form>
       </CardContent></Card>

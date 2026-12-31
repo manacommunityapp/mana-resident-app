@@ -153,8 +153,8 @@ export default function ResidentCpnPage({
     if (!postContent.trim()) return;
     await runAction('Update posted to CPN feed.', async () => {
       await api.post('/cpn/feed', {
-        title: postTitle.trim() || undefined,
-        content: postContent.trim(),
+        // The feed stores one text, so the headline becomes its first line.
+        content: [postTitle.trim(), postContent.trim()].filter(Boolean).join('\n\n'),
       });
       setPostTitle('');
       setPostContent('');

@@ -15,6 +15,71 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
+function recordOf(value: unknown): PortalRecord {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as PortalRecord) : {};
+}
+
+type SurveyQuestion = { id: number; prompt: string; type: 'SINGLE' | 'MULTI' | 'TEXT' | 'RATING'; options?: string[]; required?: boolean };
+
+/** Shows each question of a survey and sends the resident's own answers. */
+function SurveyForm({ view, busy, onSubmit }: {
+  view: PortalRecord;
+  busy: boolean;
+  onSubmit: (surveyId: string, responses: Record<string, string[]>) => void;
+}) {
+  const survey = recordOf(view.survey);
+  const questions = (Array.isArray(view.questions) ? view.questions : []) as SurveyQuestion[];
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const set = (id: number, values: string[]) => setAnswers((current) => ({ ...current, [id]: values }));
+  const closed = String(survey.status ?? 'OPEN') !== 'OPEN';
+  const missing = questions.some((q) => q.required && !(answers[q.id] ?? []).some((v) => v.trim()));
+
+  return (
+    <div className="space-y-3 rounded-lg border p-3 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold">{textOf(survey, 'title')}</span>
+        {view.answered ? <Badge variant="success">Answered</Badge> : closed ? <Badge>Closed</Badge> : null}
+      </div>
+      {view.answered || closed ? null : (
+        <>
+          {questions.map((q) => {
+            const values = answers[q.id] ?? [];
+            const options = q.type === 'RATING' ? ['1', '2', '3', '4', '5'] : q.options ?? [];
+            return (
+              <label key={q.id} className="block space-y-1">
+                <span>{q.prompt}{q.required ? ' *' : ''}</span>
+                {q.type === 'TEXT' ? (
+                  <Input value={values[0] ?? ''} maxLength={2000} onChange={(e) => set(q.id, [e.target.value])} />
+                ) : q.type === 'MULTI' ? (
+                  <span className="flex flex-wrap gap-3">
+                    {options.map((option) => (
+                      <span key={option} className="flex items-center gap-1">
+                        <input
+                          type="checkbox"
+                          aria-label={option}
+                          checked={values.includes(option)}
+                          onChange={(e) => set(q.id, e.target.checked ? [...values, option] : values.filter((v) => v !== option))}
+                        />
+                        {option}
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  <select className="w-full rounded-lg border border-slate-300 px-3 py-2" value={values[0] ?? ''} onChange={(e) => set(q.id, e.target.value ? [e.target.value] : [])}>
+                    <option value="">Choose</option>
+                    {options.map((option) => <option key={option} value={option}>{option}</option>)}
+                  </select>
+                )}
+              </label>
+            );
+          })}
+          <Button size="sm" disabled={busy || missing || questions.length === 0} onClick={() => onSubmit(String(survey.id), answers)}>Send answers</Button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ResidentCommunityExtPage({
   initialTab = 'forum',
   canViewPantry = false,
@@ -44,6 +109,8 @@ export default function ResidentCommunityExtPage({
   const [forumBody, setForumBody] = useState('');
   const [pantryItem, setPantryItem] = useState('');
   const [familyName, setFamilyName] = useState('');
+  const [helpType, setHelpType] = useState('CLEANING');
+  const [helpDuration, setHelpDuration] = useState('ONE_HOUR');
   const [familyRelation, setFamilyRelation] = useState('SPOUSE');
 
   useEffect(() => { setTab(initialTab); }, [initialTab]);
@@ -183,10 +250,7 @@ export default function ResidentCommunityExtPage({
             <CardHeader><CardTitle>Resident Surveys</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {surveys.length === 0 ? <EmptyState title="No surveys open" description="Community feedback surveys appear here." /> : surveys.map((s, idx) => (
-                <div key={String(s.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                  <span>{textOf(s, 'title', 'name')}</span>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Survey acknowledged.', () => ext.submitSurveyResponse(String(s.id ?? idx), { rating: 5 }))}>Submit 5/5</Button>
-                </div>
+                <SurveyForm key={String(recordOf(s.survey).id ?? idx)} view={s} busy={busy} onSubmit={(id, responses) => void runAction('Survey answered. Thank you.', () => ext.submitSurveyResponse(id, { responses }))} />
               ))}
             </CardContent>
           </Card>
@@ -198,10 +262,32 @@ export default function ResidentCommunityExtPage({
           <Card>
             <CardHeader><CardTitle>Instant Home Help & Packages</CardTitle></CardHeader>
             <CardContent className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                <select aria-label="Type of help" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={helpType} onChange={(e) => setHelpType(e.target.value)}>
+                  <option value="CLEANING">Cleaning</option>
+                  <option value="COOKING">Cooking</option>
+                  <option value="MAID">Maid</option>
+                  <option value="IRONING">Ironing</option>
+                  <option value="LAUNDRY">Laundry</option>
+                  <option value="BABYSITTING">Babysitting</option>
+                </select>
+                <select aria-label="How long" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={helpDuration} onChange={(e) => setHelpDuration(e.target.value)}>
+                  <option value="ONE_HOUR">1 hour</option>
+                  <option value="TWO_HOURS">2 hours</option>
+                  <option value="FOUR_HOURS">4 hours</option>
+                  <option value="FULL_DAY">Full day</option>
+                </select>
+                <Button size="sm" disabled={busy} onClick={() => void runAction('InstaHelp booked.', () => ext.bookInstaHelp({ serviceType: helpType, duration: helpDuration }))}>Book help now</Button>
+              </div>
+              {instaBookings.slice(0, 5).map((b, idx) => (
+                <div key={String(b.bookingRef ?? b.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5 text-xs">
+                  <span>{textOf(b, 'serviceType')} · {textOf(b, 'duration')} · INR {textOf(b, 'priceAmount')}</span>
+                  <Badge>{textOf(b, 'status')}</Badge>
+                </div>
+              ))}
               {packages.map((pkg, idx) => (
                 <div key={String(pkg.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                   <div><p className="font-semibold">{textOf(pkg, 'name', 'title')}</p><p className="text-xs text-slate-500">INR {textOf(pkg, 'price')}</p></div>
-                  <Button size="sm" disabled={busy} onClick={() => void runAction('InstaHelp booked.', () => ext.bookInstaHelp({ packageId: pkg.id, serviceType: textOf(pkg, 'name') }))}>Book Now</Button>
                 </div>
               ))}
               {packages.length === 0 && <p className="text-xs text-slate-500">Verified staff available: {staffList.length} · My InstaHelp bookings: {instaBookings.length}</p>}
@@ -283,14 +369,14 @@ export default function ResidentCommunityExtPage({
                 <Input placeholder="Member name" value={familyName} onChange={(e) => setFamilyName(e.target.value)} />
                 <Input placeholder="Relationship" value={familyRelation} onChange={(e) => setFamilyRelation(e.target.value)} />
                 <Button disabled={busy || !familyName.trim()} onClick={() => void runAction('Family member linked.', async () => {
-                  await ext.addFamilyMember({ name: familyName.trim(), relationship: familyRelation.trim() });
+                  await ext.addFamilyMember({ name: familyName.trim(), relation: familyRelation.trim() });
                   setFamilyName('');
                 })}>Add Member</Button>
               </div>
               {familyMembers.map((fm, idx) => (
                 <div key={String(fm.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
                   <span>{textOf(fm, 'name', 'fullName')}</span>
-                  <Badge>{textOf(fm, 'relationship')}</Badge>
+                  <Badge>{textOf(fm, 'relation', 'relationship')}</Badge>
                 </div>
               ))}
             </CardContent>
@@ -299,9 +385,9 @@ export default function ResidentCommunityExtPage({
           <Card>
             <CardHeader><CardTitle>DPDP Privacy & Data Rights</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <p>Directory visibility: <strong>{String(privacy.directoryVisible ?? true)}</strong></p>
+              <p>Directory visibility: <strong>{String(privacy.showFlatInDirectory ?? true)}</strong></p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Privacy settings updated.', () => ext.updatePrivacySettings({ ...privacy, directoryVisible: !(privacy.directoryVisible ?? true) }))}>Toggle Directory Visibility</Button>
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Privacy settings updated.', () => ext.updatePrivacySettings({ ...privacy, showFlatInDirectory: !(privacy.showFlatInDirectory ?? true) }))}>Toggle Directory Visibility</Button>
                 <Button size="sm" disabled={busy} onClick={() => void runAction('Data export request queued.', () => ext.createDataRightsRequest({ requestType: 'EXPORT' }))}>Request Data Export</Button>
               </div>
               {dataRights.map((dr, idx) => (
