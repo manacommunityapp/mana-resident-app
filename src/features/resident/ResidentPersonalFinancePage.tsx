@@ -48,6 +48,9 @@ export default function ResidentPersonalFinancePage({
   const [txnTitle, setTxnTitle] = useState('');
   const [txnAmount, setTxnAmount] = useState('');
   const [txnAccountId, setTxnAccountId] = useState('');
+  const [accountName, setAccountName] = useState('');
+  const [accountType, setAccountType] = useState('SAVINGS');
+  const [accountBalance, setAccountBalance] = useState('');
   const [goalName, setGoalName] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
   const [goldInr, setGoldInr] = useState('1000');
@@ -133,6 +136,15 @@ export default function ResidentPersonalFinancePage({
     }
   }
 
+  async function handleAddAccount(e: FormEvent) {
+    e.preventDefault();
+    if (!accountName.trim()) return;
+    await runAction('Account added. You can now record expenses against it.', async () => {
+      await api.post('/v1/personal-finance/accounts', { name: accountName.trim(), type: accountType, balance: Number(accountBalance) || 0 });
+      setAccountName(''); setAccountBalance('');
+    });
+  }
+
   async function handleAddTransaction(e: FormEvent) {
     e.preventDefault();
     const accountId = txnAccountId || String(accounts[0]?.id ?? '');
@@ -154,7 +166,7 @@ export default function ResidentPersonalFinancePage({
 
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Net Worth / Balance" value={`INR ${textOf(dash, 'netWorth', 'totalBalance')}`} />
-        <StatCard label="Accounts" value={accounts.length} helper="Linked financial accounts" />
+        <StatCard label="Accounts" value={accounts.length} helper="Accounts you added" />
         <StatCard label="Active Goals & FDs" value={goals.length + myFds.length} />
         <StatCard label="24K Gold Rate" value={`INR ${textOf(goldPrice, 'pricePerGram', 'buyPrice')}/g`} />
       </div>
@@ -179,8 +191,32 @@ export default function ResidentPersonalFinancePage({
       {!loading && tab === 'pfm' && (
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
+            <CardHeader><CardTitle>Your Accounts</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-slate-600">For your own records only. Nothing is linked to your bank.</p>
+              <form className="flex flex-wrap gap-2" onSubmit={handleAddAccount}>
+                <Input aria-label="Account name" placeholder="Account name" value={accountName} onChange={(e) => setAccountName(e.target.value)} maxLength={80} required />
+                <select aria-label="Kind of account" className="rounded-lg border px-3 py-2 text-sm" value={accountType} onChange={(e) => setAccountType(e.target.value)}>
+                  <option value="SAVINGS">Savings</option>
+                  <option value="CHECKING">Current</option>
+                  <option value="CASH">Cash</option>
+                </select>
+                <Input aria-label="Current balance in INR" type="number" step="0.01" placeholder="Balance INR (0 if blank)" value={accountBalance} onChange={(e) => setAccountBalance(e.target.value)} />
+                <Button type="submit" disabled={busy || !accountName.trim()}>Add Account</Button>
+              </form>
+              {accounts.map((a) => (
+                <div key={String(a.id)} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
+                  <span>{textOf(a, 'name', 'bankName')}</span>
+                  <strong>INR {textOf(a, 'balance')}</strong>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
             <CardHeader><CardTitle>Record Transaction</CardTitle></CardHeader>
             <CardContent className="space-y-3">
+              {accounts.length === 0 ? <p className="text-sm text-slate-600">Add an account first, then record what you spent from it.</p> : null}
               <form className="flex flex-wrap gap-2" onSubmit={handleAddTransaction}>
                 <Input placeholder="Description" value={txnTitle} onChange={(e) => setTxnTitle(e.target.value)} required />
                 <Input type="number" placeholder="Amount INR" value={txnAmount} onChange={(e) => setTxnAmount(e.target.value)} required />
