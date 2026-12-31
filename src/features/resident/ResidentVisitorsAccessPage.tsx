@@ -130,7 +130,7 @@ export default function ResidentVisitorsAccessPage({
     e.preventDefault();
     if (!visitorName.trim()) return;
     await runAction('Visitor pre-approval created with gate passcode.', async () => {
-      await ext.preApproveVisitor({ name: visitorName.trim(), phone: visitorPhone.trim(), purpose: visitorPurpose.trim() });
+      await ext.preApproveVisitor({ visitorName: visitorName.trim(), visitorPhone: visitorPhone.trim(), purpose: visitorPurpose.trim() });
       setVisitorName('');
       setVisitorPhone('');
     });
@@ -345,8 +345,8 @@ export default function ResidentVisitorsAccessPage({
                   <div key={id} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                     <div><p className="font-medium">{textOf(inv, 'amenityName', 'facilityName')}</p><p className="text-xs text-slate-500">{textOf(inv, 'invitedBy', 'scheduledDate')}</p></div>
                     <div className="flex gap-2">
-                      <Button size="sm" disabled={busy} onClick={() => void runAction('Invite accepted.', () => ext.respondAmenityInvite(id, { status: 'ACCEPTED' }))}>Accept</Button>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Invite declined.', () => ext.respondAmenityInvite(id, { status: 'DECLINED' }))}>Decline</Button>
+                      <Button size="sm" disabled={busy} onClick={() => void runAction('Invite accepted.', () => ext.respondAmenityInvite(id, { accept: true }))}>Accept</Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Invite declined.', () => ext.respondAmenityInvite(id, { accept: false }))}>Decline</Button>
                     </div>
                   </div>
                 );

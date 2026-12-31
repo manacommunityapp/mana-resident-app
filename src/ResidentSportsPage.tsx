@@ -88,6 +88,42 @@ function asArray(value: unknown): PortalRecord[] {
   return [];
 }
 
+function asRecord(value: unknown): PortalRecord {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as PortalRecord) : {};
+}
+
+/** Every entry belongs to a category, so the resident picks one before registering. */
+function TournamentSignup({ tournament, busy, onRegister }: {
+  tournament: PortalRecord;
+  busy: boolean;
+  onRegister: (payload: PortalRecord) => void;
+}) {
+  const categories = (Array.isArray(tournament.categories) ? tournament.categories : []).map(asRecord).filter((c) => c.id != null);
+  const [categoryId, setCategoryId] = useState('');
+  const chosen = categories.find((c) => String(c.id) === categoryId) ?? (categories.length === 1 ? categories[0] : undefined);
+  if (categories.length === 0) {
+    return <span className="text-xs text-[var(--muted-foreground)]">No categories to enter yet</span>;
+  }
+  return (
+    <div className="flex items-center gap-2">
+      {categories.length > 1 ? (
+        <select
+          aria-label={`Category for ${textOf(tournament, 'name', 'title')}`}
+          className="rounded-lg border border-[var(--border)] px-2 py-1.5 text-sm"
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+        >
+          <option value="">Choose a category</option>
+          {categories.map((c) => <option key={String(c.id)} value={String(c.id)}>{textOf(c, 'name')}</option>)}
+        </select>
+      ) : null}
+      <Button size="sm" disabled={busy || !chosen} onClick={() => chosen && onRegister({ eventId: tournament.id, categoryId: chosen.id })}>
+        Register
+      </Button>
+    </div>
+  );
+}
+
 export default function ResidentSportsPage({
   communityId,
   initialTab = 'tournaments',
@@ -347,15 +383,13 @@ export default function ResidentSportsPage({
                     <div key={String(t.id ?? idx)} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3 text-sm">
                       <div className="min-w-0">
                         <p className="truncate font-semibold">{textOf(t, 'name', 'title')}</p>
-                        <p className="text-xs text-[var(--muted-foreground)]">{textOf(t, 'sportName', 'sport')}</p>
+                        <p className="text-xs text-[var(--muted-foreground)]">{textOf(asRecord(t.sport), 'name')}</p>
                       </div>
-                      <Button
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => void runAction('Registered for tournament.', () => portalExtApi.registerSports({ tournamentId: t.id }))}
-                      >
-                        Register
-                      </Button>
+                      <TournamentSignup
+                        tournament={t}
+                        busy={busy}
+                        onRegister={(payload) => void runAction('Registered for tournament.', () => portalExtApi.registerSports(payload))}
+                      />
                     </div>
                   ))
                 )}

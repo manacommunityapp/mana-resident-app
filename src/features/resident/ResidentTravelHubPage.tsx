@@ -14,6 +14,19 @@ function textOf(row: PortalRecord, ...keys: string[]): string {
   return '-';
 }
 
+function addressOf(point: unknown): string {
+  return point && typeof point === 'object' ? textOf(point as PortalRecord, 'address') : '-';
+}
+
+function ZoneSelect({ label, zones, value, onChange }: { label: string; zones: PortalRecord[]; value: string; onChange: (value: string) => void }) {
+  return (
+    <select aria-label={label} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{label}</option>
+      {zones.map((zone) => <option key={String(zone.id)} value={String(zone.id)}>{textOf(zone, 'name')}</option>)}
+    </select>
+  );
+}
+
 export default function ResidentTravelHubPage({
   canViewMovies = false,
 }: {
@@ -37,8 +50,16 @@ export default function ResidentTravelHubPage({
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [seats, setSeats] = useState('2');
+  const [departureTime, setDepartureTime] = useState('');
+  const [seatPrice, setSeatPrice] = useState('');
   const [pickup, setPickup] = useState('');
   const [drop, setDrop] = useState('');
+  const [zones, setZones] = useState<PortalRecord[]>([]);
+  const [rideType, setRideType] = useState('AUTO');
+  const [pickupZone, setPickupZone] = useState('');
+  const [dropZone, setDropZone] = useState('');
+  const fromZone = zones.find((z) => String(z.id) === pickupZone);
+  const toZone = zones.find((z) => String(z.id) === dropZone);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -53,6 +74,7 @@ export default function ResidentTravelHubPage({
         ext.listMyTripBookings(),
         canViewMovies ? ext.listMovies() : Promise.resolve([]),
         ext.listExperiences(),
+        api.get<PortalRecord[]>('/mobility/service-zones'),
       ]);
       if (res[0].status === 'fulfilled') setRides(res[0].value);
       if (res[1].status === 'fulfilled') setMyOffers(res[1].value);
@@ -63,6 +85,9 @@ export default function ResidentTravelHubPage({
       if (res[6].status === 'fulfilled') setTripBookings(res[6].value);
       if (res[7].status === 'fulfilled') setMovies(res[7].value);
       if (res[8].status === 'fulfilled') setExperiences(res[8].value);
+      if (res[9].status === 'fulfilled') {
+        setZones((Array.isArray(res[9].value) ? res[9].value : []).filter((z) => z.centerLat != null && z.centerLng != null));
+      }
     } finally {
       setLoading(false);
     }
@@ -86,10 +111,19 @@ export default function ResidentTravelHubPage({
 
   async function handleOfferRide(e: FormEvent) {
     e.preventDefault();
-    if (!origin.trim() || !destination.trim()) return;
+    if (!origin.trim() || !destination.trim() || !departureTime) return;
+    const price = Math.max(0, Number(seatPrice) || 0);
     await runAction('Carpool ride published.', async () => {
-      await ext.offerCommuteRide({ origin: origin.trim(), destination: destination.trim(), availableSeats: Number(seats) || 2 });
-      setOrigin(''); setDestination('');
+      await ext.offerCommuteRide({
+        fromLocation: origin.trim(),
+        toLocation: destination.trim(),
+        departureTime,
+        rideType: 'OFFER',
+        totalSeats: Math.max(1, Number(seats) || 1),
+        pricePerSeat: price,
+        free: price === 0,
+      });
+      setOrigin(''); setDestination(''); setDepartureTime('');
     });
   }
 
@@ -122,10 +156,12 @@ export default function ResidentTravelHubPage({
           <Card>
             <CardHeader><CardTitle>Offer Carpool Ride</CardTitle></CardHeader>
             <CardContent>
-              <form className="grid gap-3 md:grid-cols-4" onSubmit={handleOfferRide}>
+              <form className="grid gap-3 md:grid-cols-3" onSubmit={handleOfferRide}>
                 <Input placeholder="From (Gate / Tower)" value={origin} onChange={(e) => setOrigin(e.target.value)} required />
                 <Input placeholder="To (Tech Park / Metro)" value={destination} onChange={(e) => setDestination(e.target.value)} required />
-                <Input type="number" placeholder="Seats" value={seats} onChange={(e) => setSeats(e.target.value)} />
+                <Input type="datetime-local" aria-label="Departure date and time" value={departureTime} onChange={(e) => setDepartureTime(e.target.value)} required />
+                <Input type="number" min={1} aria-label="Seats" placeholder="Seats" value={seats} onChange={(e) => setSeats(e.target.value)} />
+                <Input type="number" min={0} aria-label="Price per seat in INR" placeholder="Price per seat (empty = free)" value={seatPrice} onChange={(e) => setSeatPrice(e.target.value)} />
                 <Button type="submit" disabled={busy}>Offer Ride</Button>
               </form>
             </CardContent>
@@ -135,10 +171,10 @@ export default function ResidentTravelHubPage({
             {rides.length === 0 ? <EmptyState title="No open carpools" description="Available neighbor commute offers appear here." /> : rides.map((r, idx) => (
               <Card key={String(r.id ?? idx)}><CardContent className="flex items-center justify-between p-4">
                 <div>
-                  <p className="font-semibold">{textOf(r, 'origin')} to {textOf(r, 'destination')}</p>
-                  <p className="text-xs text-slate-500">Seats: {textOf(r, 'availableSeats', 'seats')} · Driver: {textOf(r, 'driverName')}</p>
+                  <p className="font-semibold">{textOf(r, 'fromLocation', 'origin')} to {textOf(r, 'toLocation', 'destination')}</p>
+                  <p className="text-xs text-slate-500">{r.departureTime ? `${new Date(String(r.departureTime)).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} · ` : ''}Seats: {textOf(r, 'availableSeats', 'seats')} · Driver: {textOf(r, 'driverName')}</p>
                 </div>
-                <Button size="sm" disabled={busy} onClick={() => void runAction('Carpool seat booked.', () => ext.bookCommuteRide(String(r.id ?? idx), { seats: 1 }))}>Book Seat</Button>
+                <Button size="sm" disabled={busy} onClick={() => void runAction('Carpool seat booked.', () => ext.bookCommuteRide(String(r.id ?? idx), { seatsBooked: 1 }))}>Book Seat</Button>
               </CardContent></Card>
             ))}
           </div>
@@ -152,12 +188,35 @@ export default function ResidentTravelHubPage({
           <Card>
             <CardHeader><CardTitle>Request Shuttle / Auto / Cab</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <Input placeholder="Pickup point" value={pickup} onChange={(e) => setPickup(e.target.value)} />
-              <Input placeholder="Drop destination" value={drop} onChange={(e) => setDrop(e.target.value)} />
-              <Button disabled={busy || !pickup.trim() || !drop.trim()} onClick={() => void runAction('Mobility trip requested.', async () => {
-                await ext.bookMobilityTrip({ pickupLocation: pickup.trim(), dropLocation: drop.trim(), rideType: 'SHUTTLE' });
-                setPickup(''); setDrop('');
-              })}>Request Ride</Button>
+              {zones.length === 0 ? <EmptyState title="Rides are not set up here yet" description="Your society office adds the areas where rides run." /> : (
+                <>
+                  <select aria-label="Ride type" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={rideType} onChange={(e) => setRideType(e.target.value)}>
+                    <option value="AUTO">Auto</option>
+                    <option value="CAB">Cab</option>
+                    <option value="BIKE">Bike</option>
+                    <option value="GROUP_RIDE">Shared ride</option>
+                  </select>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <ZoneSelect label="Pickup area" zones={zones} value={pickupZone} onChange={setPickupZone} />
+                    <Input placeholder="Pickup point" value={pickup} onChange={(e) => setPickup(e.target.value)} />
+                    <ZoneSelect label="Drop area" zones={zones} value={dropZone} onChange={setDropZone} />
+                    <Input placeholder="Drop destination" value={drop} onChange={(e) => setDrop(e.target.value)} />
+                  </div>
+                  <Button disabled={busy || !fromZone || !toZone || !pickup.trim() || !drop.trim()} onClick={() => fromZone && toZone && void runAction('Mobility trip requested.', async () => {
+                    await ext.bookMobilityTrip({
+                      serviceType: rideType,
+                      pickupAddress: pickup.trim(),
+                      pickupLat: Number(fromZone.centerLat),
+                      pickupLng: Number(fromZone.centerLng),
+                      destAddress: drop.trim(),
+                      destLat: Number(toZone.centerLat),
+                      destLng: Number(toZone.centerLng),
+                      idempotencyKey: crypto.randomUUID(),
+                    });
+                    setPickup(''); setDrop('');
+                  })}>Request Ride</Button>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -166,7 +225,7 @@ export default function ResidentTravelHubPage({
             <CardContent className="space-y-2">
               {activeMobility.concat(mobilityHistory).slice(0, 6).map((t, idx) => (
                 <div key={String(t.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
-                  <span>{textOf(t, 'pickupLocation', 'origin')} → {textOf(t, 'dropLocation', 'destination')}</span>
+                  <span>{addressOf(t.pickup)} → {addressOf(t.destination)}</span>
                   <Badge>{textOf(t, 'status')}</Badge>
                 </div>
               ))}
@@ -185,7 +244,7 @@ export default function ResidentTravelHubPage({
                   <p className="font-semibold">{textOf(t, 'title', 'destination')}</p>
                   <p className="text-xs text-slate-500">INR {textOf(t, 'price', 'fare')} · {textOf(t, 'departureDate', 'startDate')}</p>
                 </div>
-                <Button size="sm" disabled={busy} onClick={() => void runAction('Trip seat booked.', () => ext.bookTrip(String(t.id ?? idx), { passengers: 1 }))}>Book Trip</Button>
+                <Button size="sm" disabled={busy} onClick={() => void runAction('Trip seat booked.', () => ext.bookTrip(String(t.id ?? idx), { passengers: [{ type: 'SELF' }] }))}>Book Trip</Button>
               </CardContent></Card>
             ))}
           </div>
@@ -212,8 +271,8 @@ export default function ResidentTravelHubPage({
             <CardContent className="space-y-2">
               {experiences.length === 0 ? <EmptyState title="No experiences listed" description="City workshops and weekend experiences appear here." /> : experiences.map((ex, idx) => (
                 <div key={String(ex.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                  <div><p className="font-semibold">{textOf(ex, 'title', 'name')}</p><p className="text-xs text-slate-500">INR {textOf(ex, 'price')} · {textOf(ex, 'location')}</p></div>
-                  <Button size="sm" disabled={busy} onClick={() => void runAction('Experience booked.', () => ext.bookExperience({ experienceId: ex.id, guests: 1 }))}>Reserve</Button>
+                  <div><p className="font-semibold">{textOf(ex, 'title', 'name')}</p><p className="text-xs text-slate-500">{ex.isFree ? 'Free' : `INR ${textOf(ex, 'priceIndividual')}`} · {textOf(ex, 'venue')}</p></div>
+                  <Button size="sm" disabled={busy} onClick={() => void runAction('Experience booked.', () => ext.bookExperience({ experienceId: ex.id, attendeeCount: 1, ticketType: 'INDIVIDUAL' }))}>Reserve</Button>
                 </div>
               ))}
             </CardContent>

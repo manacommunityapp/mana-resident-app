@@ -96,10 +96,10 @@ export default function ResidentPreferencesCard() {
   async function toggleDirectoryVisibility() {
     setBusyKey('privacy-directory');
     setNotice(null);
-    const nextVisible = !(privacy.directoryVisible ?? true);
+    const nextVisible = !(privacy.showFlatInDirectory ?? true);
     try {
-      await ext.updatePrivacySettings({ ...privacy, directoryVisible: nextVisible });
-      setPrivacy((current) => ({ ...current, directoryVisible: nextVisible }));
+      await ext.updatePrivacySettings({ ...privacy, showFlatInDirectory: nextVisible });
+      setPrivacy((current) => ({ ...current, showFlatInDirectory: nextVisible }));
       setNotice({
         variant: 'success',
         text: `Directory visibility turned ${nextVisible ? 'on' : 'off'}.`,
@@ -134,7 +134,7 @@ export default function ResidentPreferencesCard() {
     return acc;
   }, {});
   const categories = Object.keys(grouped).sort();
-  const directoryVisible = privacy.directoryVisible ?? true;
+  const directoryVisible = privacy.showFlatInDirectory ?? true;
 
   return (
     <div className="space-y-5">
