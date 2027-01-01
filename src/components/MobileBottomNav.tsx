@@ -147,7 +147,7 @@ export default function MobileBottomNav({ activeGroup, onNavigate }: MobileBotto
   return (
     <nav
       aria-label="Mobile primary navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md safe-area-bottom lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#C3C6D7] bg-[#FAF8FF]/95 backdrop-blur-md safe-area-bottom lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {TABS.map((tab) => {
@@ -162,10 +162,10 @@ export default function MobileBottomNav({ activeGroup, onNavigate }: MobileBotto
                   onNavigate(tab.href);
                 }}
                 className={cn(
-                  'flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors',
+                  'flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] font-semibold transition-colors',
                   active
-                    ? 'font-semibold text-[var(--primary)]'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
+                    ? 'text-[#004AC6]'
+                    : 'text-[#434655] hover:text-[#131B2E]',
                 )}
               >
                 {tab.icon(active)}

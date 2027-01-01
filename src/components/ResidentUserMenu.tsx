@@ -72,15 +72,15 @@ export default function ResidentUserMenu({
       >
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-semibold text-white"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#004AC6] text-[11px] font-semibold text-white"
         >
           {initials}
         </span>
         <span className="hidden flex-col sm:flex">
-          <span className="max-w-[140px] truncate text-xs font-semibold leading-tight text-[var(--foreground)]">
+          <span className="max-w-[140px] truncate text-[11px] font-semibold leading-tight text-[#131B2E]">
             {displayName}
           </span>
-          <span className="max-w-[140px] truncate text-[11px] leading-tight text-[var(--muted-foreground)]">
+          <span className="max-w-[140px] truncate text-[10px] leading-tight text-[#434655]">
             {roleText}
           </span>
         </span>

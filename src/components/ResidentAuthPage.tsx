@@ -323,14 +323,14 @@ export default function ResidentAuthPage({
   return (
     <div className="flex min-h-screen flex-col bg-[var(--background)] text-[var(--foreground)]">
       {/* Signed-out Top Header */}
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--card)]/95 px-4 backdrop-blur-md sm:px-8">
-        <a href="/explore" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] font-heading text-base font-bold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)]">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-[#C3C6D7] bg-white/95 px-4 backdrop-blur-md sm:px-5">
+        <a href="/explore" className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004AC6]">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[0.5rem] bg-[#004AC6] font-heading text-[14px] font-bold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.25)]">
             M
           </span>
           <span className="flex flex-col leading-none">
-            <span className="font-heading text-base font-bold text-[var(--foreground)]">Mana</span>
-            <span className="text-[11px] font-medium text-[var(--muted-foreground)]">
+            <span className="font-heading text-[14px] font-semibold text-[#131B2E]">Mana</span>
+            <span className="text-[10px] font-semibold text-[#434655]">
               {isSignup ? 'Resident Onboarding' : 'Resident Workspace'}
             </span>
           </span>
@@ -339,9 +339,9 @@ export default function ResidentAuthPage({
         <div className="flex items-center gap-2.5">
           <a
             href="/explore"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] sm:text-[13px]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[0.5rem] px-3 py-1.5 text-[11px] font-medium text-[#131B2E] transition-colors hover:bg-[#F2F3FF]"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#004AC6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
               <line x1="2" y1="12" x2="22" y2="12" />
               <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" />
@@ -351,11 +351,11 @@ export default function ResidentAuthPage({
           </a>
 
           {isSignup ? (
-            <Button variant="primary" size="sm" className="min-h-[40px] bg-[#2563EB] px-4 text-white hover:bg-[#004AC6]" onClick={() => switchMode('login')}>
+            <Button variant="primary" size="sm" className="min-h-[38px] bg-[#004AC6] px-3.5 text-[11px] text-white hover:bg-[#2563EB]" onClick={() => switchMode('login')}>
               Sign in
             </Button>
           ) : (
-            <Button variant="outline" size="sm" className="min-h-[40px] px-4" onClick={() => switchMode('signup-details')}>
+            <Button variant="outline" size="sm" className="min-h-[38px] border-[#C3C6D7] px-3.5 text-[11px]" onClick={() => switchMode('signup-details')}>
               Create account
             </Button>
           )}
@@ -363,141 +363,141 @@ export default function ResidentAuthPage({
       </header>
 
       {/* Main Auth Workspace */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {/* Mobile Dark Summary Banner */}
-        <div className="mb-4 rounded-2xl bg-[#0F172A] p-4 text-slate-100 shadow-sm lg:hidden">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#006247] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#BEFFE1]">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-4 sm:px-5">
+        {/* Mobile Light Summary Banner */}
+        <div className="mb-3 rounded-lg border border-[#C3C6D7] bg-[#F2F3FF] p-3.5 text-[#131B2E] lg:hidden">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FAF5] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#00513B]">
               {isSignup ? 'Resident Onboarding' : 'Verified Workspace'}
             </span>
           </div>
-          <h2 className="font-heading text-lg font-bold text-white">
+          <h2 className="font-heading text-[15px] font-bold text-[#131B2E]">
             {isSignup ? 'Link your home in 2 minutes' : 'One workspace for your Mana community'}
           </h2>
-          <p className="mt-1 text-xs text-slate-300">
+          <p className="mt-0.5 text-[11px] text-[#434655]">
             {isSignup
               ? 'Select your community or invite code, verify your email, and unlock society services.'
               : 'Access gate passes, UPI dues, court bookings, and community updates.'}
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[0_1px_3px_0_rgba(15,23,42,0.06)] lg:grid-cols-12">
-          {/* Desktop Left Brand & Trust Panel (5 cols) */}
-          <aside className="hidden flex-col justify-between gap-8 bg-[#0F172A] p-8 text-slate-100 lg:col-span-5 lg:flex">
+        <div className="grid w-full grid-cols-1 overflow-hidden rounded-xl border border-[#C3C6D7] bg-white shadow-[0_1px_2px_0_rgba(15,23,42,0.04)] lg:grid-cols-12">
+          {/* Desktop Left Brand & Trust Panel (Light Subtle Surface matching Stitch) */}
+          <aside className="hidden flex-col justify-between gap-5 border-r border-[#C3C6D7] bg-[#F2F3FF] p-5 text-[#131B2E] lg:col-span-5 lg:flex lg:p-6">
             {isSignup ? (
               <>
-                <div className="space-y-5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
+                <div className="space-y-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DBE1FF] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#003EA8]">
                     New Resident Setup
                   </span>
 
-                  <div className="space-y-2">
-                    <h2 className="font-heading text-2xl font-bold leading-tight text-white">
+                  <div className="space-y-1.5">
+                    <h2 className="font-heading text-[16px] leading-[22px] font-bold text-[#131B2E]">
                       Link your home in 2 minutes
                     </h2>
-                    <p className="text-sm leading-relaxed text-slate-300">
+                    <p className="text-[11px] leading-[16px] text-[#434655]">
                       Your account starts with Public Explore and personal tools immediately, while unit verification unlocks gate &amp; billing access.
                     </p>
                   </div>
 
-                  <ol className="space-y-4 pt-2">
-                    <li className="flex items-start gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00D09C] text-xs font-bold text-[#0F172A]">
+                  <ol className="space-y-3 pt-1">
+                    <li className="flex items-start gap-2.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#004AC6] font-mono text-[11px] font-semibold text-white">
                         1
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">Create personal identity</p>
-                        <p className="text-xs text-slate-400">Verify your mobile number and email address with a 6-digit OTP.</p>
+                        <p className="text-[12px] font-semibold text-[#131B2E]">Create personal identity</p>
+                        <p className="text-[11px] text-[#434655]">Verify your mobile number and email address with a 6-digit OTP.</p>
                       </div>
                     </li>
-                    <li className="flex items-start gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white">
+                    <li className="flex items-start gap-2.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#C3C6D7] bg-white font-mono text-[11px] font-semibold text-[#131B2E]">
                         2
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">Select community &amp; unit</p>
-                        <p className="text-xs text-slate-400">Pick your community, tower/block, flat number, and residency role.</p>
+                        <p className="text-[12px] font-semibold text-[#131B2E]">Select community &amp; unit</p>
+                        <p className="text-[11px] text-[#434655]">Pick your community, tower/block, flat number, and residency role.</p>
                       </div>
                     </li>
-                    <li className="flex items-start gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-slate-200">
+                    <li className="flex items-start gap-2.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#C3C6D7] bg-white font-mono text-[11px] font-semibold text-[#131B2E]">
                         3
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">Management approval</p>
-                        <p className="text-xs text-slate-400">Instant with an invite code, or verified by your RWA desk.</p>
+                        <p className="text-[12px] font-semibold text-[#131B2E]">Management approval</p>
+                        <p className="text-[11px] text-[#434655]">Instant with an invite code, or verified by your RWA desk.</p>
                       </div>
                     </li>
                   </ol>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-xs font-semibold text-[#00D09C]">Have a group or move-in invite?</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                <div className="rounded-lg border border-[#C3C6D7] bg-white p-3">
+                  <p className="text-[11px] font-semibold text-[#006247]">Have a group or move-in invite?</p>
+                  <p className="mt-0.5 text-[11px] leading-[15px] text-[#434655]">
                     Enter your invite code on the right or pick your community from the dropdown to link your residence.
                   </p>
                 </div>
               </>
             ) : (
               <>
-                <div className="space-y-5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#006247] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#BEFFE1]">
+                <div className="space-y-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6FAF5] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#00513B]">
                     Verified Resident Access
                   </span>
 
-                  <div className="space-y-2">
-                    <h2 className="font-heading text-2xl font-bold leading-tight text-white">
+                  <div className="space-y-1.5">
+                    <h2 className="font-heading text-[16px] leading-[22px] font-bold text-[#131B2E]">
                       One workspace for your Mana community
                     </h2>
-                    <p className="text-sm leading-relaxed text-slate-300">
+                    <p className="text-[11px] leading-[16px] text-[#434655]">
                       Sign in to manage gate passes, pay monthly dues, book courts, and stay connected with your community.
                     </p>
                   </div>
 
-                  <ul className="space-y-4 pt-2">
-                    <li className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-[#00D09C]" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM19 19h2v2h-2zM14 20h3" /></svg>
+                  <ul className="space-y-2.5 pt-1">
+                    <li className="flex items-start gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.5rem] bg-[#E6FAF5] text-[#006247]" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM19 19h2v2h-2zM14 20h3" /></svg>
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">Instant Gate &amp; Parcel Approvals</p>
-                        <p className="text-xs text-slate-400">Issue visitor codes and approve lobby deliveries in one tap.</p>
+                        <p className="text-[12px] font-semibold text-[#131B2E]">Instant Gate &amp; Parcel Approvals</p>
+                        <p className="text-[11px] text-[#434655]">Issue visitor codes and approve lobby deliveries in one tap.</p>
                       </div>
                     </li>
-                    <li className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-[#60A5FA]" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+                    <li className="flex items-start gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.5rem] bg-[#DBE1FF] text-[#0053DB]" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">UPI Maintenance &amp; Facility Booking</p>
-                        <p className="text-xs text-slate-400">Track society dues, EV slots, and clubhouse reservations.</p>
+                        <p className="text-[12px] font-semibold text-[#131B2E]">UPI Maintenance &amp; Facility Booking</p>
+                        <p className="text-[11px] text-[#434655]">Track society dues, EV slots, and clubhouse reservations.</p>
                       </div>
                     </li>
-                    <li className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-[#F59E0B]" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>
+                    <li className="flex items-start gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.5rem] bg-[#FEF3C7] text-[#855300]" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-white">Private Records &amp; Consent Control</p>
-                        <p className="text-xs text-slate-400">Your health biomarkers, NOCs, and KYC stay under explicit consent.</p>
+                        <p className="text-[12px] font-semibold text-[#131B2E]">Private Records &amp; Consent Control</p>
+                        <p className="text-[11px] text-[#434655]">Your health biomarkers, NOCs, and KYC stay under explicit consent.</p>
                       </div>
                     </li>
                   </ul>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-slate-400">
+                <div className="flex items-center justify-between border-t border-[#C3C6D7] pt-3 text-[11px] text-[#434655]">
                   <span>Multi-community ready · Switch anytime in My Mana</span>
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#00D09C]" aria-hidden="true" />
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#00D09C]" aria-hidden="true" />
                 </div>
               </>
             )}
           </aside>
 
           {/* Right Form Panel (7 cols) */}
-          <section className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7">
+          <section className="flex flex-col justify-center p-5 sm:p-6 lg:col-span-7">
             <div className="space-y-1">
-              <h1 className="font-heading text-2xl font-bold tracking-tight text-[var(--foreground)]">{heading}</h1>
-              <p className="text-sm text-[var(--muted-foreground)]">{subtitle}</p>
+              <h1 className="font-heading text-[16px] leading-[22px] font-bold tracking-[-0.01em] text-[#131B2E]">{heading}</h1>
+              <p className="text-[11px] leading-[16px] text-[#434655]">{subtitle}</p>
             </div>
 
             <div className="mt-5 space-y-4">
@@ -557,7 +557,7 @@ export default function ResidentAuthPage({
 
                   <Button
                     type="submit"
-                    className="h-11 w-full bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] hover:bg-[#004AC6]"
+                    className="h-10 w-full bg-[#004AC6] text-[12px] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.25)] hover:bg-[#2563EB]"
                     disabled={busy}
                   >
                     {busy ? 'Signing in…' : 'Sign in to workspace →'}
@@ -802,7 +802,7 @@ export default function ResidentAuthPage({
 
                   <Button
                     type="submit"
-                    className="h-11 w-full bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] hover:bg-[#004AC6]"
+                    className="h-10 w-full bg-[#004AC6] text-[12px] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.25)] hover:bg-[#2563EB]"
                     disabled={busy}
                   >
                     {busy ? 'Sending verification code…' : 'Create resident account →'}
@@ -843,7 +843,7 @@ export default function ResidentAuthPage({
                   </label>
                   <Button
                     type="submit"
-                    className="h-11 w-full bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] hover:bg-[#004AC6]"
+                    className="h-10 w-full bg-[#004AC6] text-[12px] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.25)] hover:bg-[#2563EB]"
                     disabled={busy}
                   >
                     {busy ? 'Creating account…' : 'Verify & create resident account'}
@@ -883,7 +883,7 @@ export default function ResidentAuthPage({
                   </label>
                   <Button
                     type="submit"
-                    className="h-11 w-full bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] hover:bg-[#004AC6]"
+                    className="h-10 w-full bg-[#004AC6] text-[12px] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.25)] hover:bg-[#2563EB]"
                     disabled={busy}
                   >
                     {busy ? 'Sending reset code…' : 'Send reset code'}
@@ -929,7 +929,7 @@ export default function ResidentAuthPage({
                   </label>
                   <Button
                     type="submit"
-                    className="h-11 w-full bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] hover:bg-[#004AC6]"
+                    className="h-10 w-full bg-[#004AC6] text-[12px] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.25)] hover:bg-[#2563EB]"
                     disabled={busy}
                   >
                     {busy ? 'Updating password…' : 'Reset password'}

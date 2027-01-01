@@ -270,10 +270,10 @@ export default function ResidentShell({
     return (
       <>
         {!compact ? (
-          <div className="px-3 pt-3">
+          <div className="px-3 pt-2.5">
             <div className="relative">
-              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
-                <SearchIcon size={14} />
+              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B4C5FF]/70">
+                <SearchIcon size={13} />
               </span>
               <input
                 type="search"
@@ -281,14 +281,14 @@ export default function ResidentShell({
                 onChange={(e) => setSidebarFilter(e.target.value)}
                 placeholder="Filter menu…"
                 aria-label="Filter navigation menu"
-                className="h-9 w-full rounded-lg border border-white/10 bg-white/5 pl-8 pr-7 text-xs text-white placeholder:text-slate-400 outline-none transition-colors focus:border-[#2563EB] focus:bg-white/10"
+                className="h-8 w-full rounded-[0.5rem] border border-white/10 bg-white/10 pl-8 pr-7 text-[11px] text-[#EEF0FF] placeholder:text-[#B4C5FF]/70 outline-none transition-colors focus:border-[#B4C5FF] focus:bg-white/15"
               />
               {sidebarFilter ? (
                 <button
                   type="button"
                   onClick={() => setSidebarFilter('')}
                   aria-label="Clear menu filter"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-white"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#B4C5FF] hover:text-white"
                 >
                   <CloseIcon />
                 </button>
@@ -297,30 +297,30 @@ export default function ResidentShell({
           </div>
         ) : null}
 
-        <nav aria-label="Resident navigation" className={cn('hide-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto py-3', compact ? 'px-2' : 'px-3')}>
+        <nav aria-label="Resident navigation" className={cn('hide-scrollbar flex flex-1 flex-col gap-3 overflow-y-auto py-3', compact ? 'px-2' : 'px-3')}>
           {visibleGroups.length === 0 ? (
-            <div className="px-2 py-6 text-center text-xs text-slate-400">
+            <div className="px-2 py-6 text-center text-[11px] text-[#B4C5FF]">
               <p>No menu items match &ldquo;{sidebarFilter}&rdquo;</p>
               <button
                 type="button"
                 onClick={() => setSidebarFilter('')}
-                className="mt-2 font-semibold text-blue-300 underline"
+                className="mt-2 font-semibold text-[#EEF0FF] underline"
               >
                 Clear filter
               </button>
             </div>
           ) : (
-            visibleGroups.map((group) => {
+            visibleGroups.map((group, groupIndex) => {
               const hasActive = group.items.some((item) => item.id === activeItemId);
               const isOpen = compact || Boolean(sidebarQuery) ? true : (groupOverrides[group.id] ?? (hasActive || group.defaultOpen !== false));
               return (
-                <div key={group.id} className="space-y-1">
+                <div key={group.id} className={cn('space-y-1', groupIndex > 0 && 'border-t border-white/10 pt-3')}>
                   {!compact ? (
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => toggleGroup(group.id, isOpen)}
-                      className="flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-200"
+                      className="flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[10px] leading-[14px] font-semibold uppercase tracking-wider text-[#B4C5FF] transition-colors hover:bg-white/5 hover:text-white"
                     >
                       <span className="truncate">{group.title}</span>
                       <ChevronDownIcon rotated={!isOpen} size={13} />
@@ -346,18 +346,18 @@ export default function ResidentShell({
                                 setMobileOpen(false);
                               }}
                               className={cn(
-                                'flex w-full items-center rounded-lg text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]',
-                                compact ? 'h-10 justify-center px-0' : 'min-h-[38px] gap-2.5 px-3 py-2',
+                                'flex w-full items-center rounded-[0.5rem] text-[11px] leading-[15px] font-medium transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4C5FF]',
+                                compact ? 'min-h-8 justify-center px-2' : 'min-h-8 gap-3 px-2.5 py-1.5',
                                 active
-                                  ? 'bg-[#E6FAF5] font-semibold text-[#006247] shadow-xs'
-                                  : 'text-slate-300 hover:bg-white/10 hover:text-white',
+                                  ? 'bg-[#E6FAF5] font-medium text-[#00513B] shadow-xs'
+                                  : 'text-[#EEF0FF]/85 hover:bg-white/10 hover:text-white',
                                 item.disabled && 'pointer-events-none opacity-40',
                               )}
                             >
                               <span
                                 className={cn(
-                                  'flex h-4 w-4 shrink-0 items-center justify-center',
-                                  active ? 'text-[#006247]' : 'text-slate-400',
+                                  'flex h-5 w-5 shrink-0 items-center justify-center',
+                                  active ? 'text-[#006247]' : 'text-[#B4C5FF]',
                                 )}
                                 aria-hidden="true"
                               >
@@ -392,12 +392,14 @@ export default function ResidentShell({
               setMobileOpen(false);
             }}
             className={cn(
-              'flex items-center rounded-lg border border-white/10 bg-white/5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white',
-              compact ? 'h-10 justify-center px-0' : 'min-h-[40px] justify-between px-3 py-2',
+              'flex items-center rounded-[0.5rem] border border-white/10 bg-white/5 text-[11px] leading-[15px] font-medium text-[#EEF0FF]/85 transition-colors hover:bg-white/10 hover:text-white',
+              compact ? 'min-h-8 justify-center px-2' : 'min-h-8 justify-between px-2.5 py-1.5',
             )}
           >
-            <span className="inline-flex items-center gap-2">
-              <GridIcon />
+            <span className="inline-flex items-center gap-2.5">
+              <span className="text-[#B4C5FF]">
+                <GridIcon />
+              </span>
               {!compact ? <span>All modules &amp; tools</span> : null}
             </span>
             {!compact ? <span aria-hidden="true">→</span> : null}
@@ -409,12 +411,12 @@ export default function ResidentShell({
 
   return (
     <div className="flex min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-      {/* Persistent Deep Slate-Navy Desktop Sidebar */}
+      {/* Persistent Indigo-Violet Gradient Desktop Sidebar */}
       <aside
         aria-label="Primary navigation"
         className={cn(
-          'hidden shrink-0 flex-col border-r border-white/10 bg-[#0F172A] text-slate-100 transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-hidden',
-          collapsed ? 'w-[72px]' : 'w-[240px]',
+          'hidden shrink-0 flex-col border-r border-white/10 bg-gradient-to-b from-[#1E1B4B] via-[#312E81] to-[#4C1D95] text-[#EEF0FF] transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-hidden',
+          collapsed ? 'w-[76px]' : 'w-[220px]',
         )}
       >
         <div
@@ -430,14 +432,14 @@ export default function ResidentShell({
                 event.preventDefault();
                 onNavigate('/');
               }}
-              className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4C5FF]"
             >
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] font-heading text-base font-bold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.4)]">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[0.5rem] bg-[#004AC6] font-heading text-[14px] font-bold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.4)]">
                 M
               </span>
               <span className="flex flex-col leading-none">
-                <span className="font-heading text-[15px] font-bold tracking-tight text-white">Mana</span>
-                <span className="text-[11px] font-medium text-indigo-200/80">Community App</span>
+                <span className="font-heading text-[13px] font-semibold tracking-tight text-white">Mana</span>
+                <span className="text-[10px] font-semibold text-[#B4C5FF]">Community App</span>
               </span>
             </a>
           ) : null}
@@ -446,7 +448,7 @@ export default function ResidentShell({
             onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="rounded-[0.5rem] p-1.5 text-[#EEF0FF]/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B4C5FF]"
           >
             <CollapseRailIcon collapsed={collapsed} />
           </button>
@@ -458,7 +460,7 @@ export default function ResidentShell({
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Portal navigation menu">
           <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex h-full w-[280px] max-w-[85vw] flex-col border-r border-white/10 bg-[#0F172A] text-slate-100 shadow-xl">
+          <aside className="relative flex h-full w-[240px] max-w-[85vw] flex-col border-r border-white/10 bg-gradient-to-b from-[#1E1B4B] via-[#312E81] to-[#4C1D95] text-[#EEF0FF] shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
               <a
                 href="/"
@@ -469,19 +471,19 @@ export default function ResidentShell({
                 }}
                 className="flex items-center gap-2.5"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] font-heading text-base font-bold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.4)]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-[0.5rem] bg-[#004AC6] font-heading text-[14px] font-bold text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.4)]">
                   M
                 </span>
                 <span className="flex flex-col leading-none">
-                  <span className="font-heading text-[15px] font-bold text-white">Mana</span>
-                  <span className="text-[11px] font-medium text-indigo-200/80">Community App</span>
+                  <span className="font-heading text-[13px] font-semibold text-white">Mana</span>
+                  <span className="text-[10px] font-semibold text-[#B4C5FF]">Community App</span>
                 </span>
               </a>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close navigation menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[0.5rem] text-[#EEF0FF] hover:bg-white/10"
               >
                 <CloseIcon />
               </button>
@@ -492,8 +494,8 @@ export default function ResidentShell({
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Stitch Top Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--card)]/95 px-3 backdrop-blur-md sm:px-5 lg:h-16 lg:gap-4">
+        {/* Stitch Compact Top Header */}
+        <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-[#C3C6D7] bg-[#FAF8FF]/95 px-3 backdrop-blur-md sm:px-5 lg:h-14 lg:gap-4">
           {/* Left: Mobile menu button + Community Context Switcher */}
           <div className="flex min-w-0 items-center gap-2 lg:gap-3">
             <button
@@ -501,7 +503,7 @@ export default function ResidentShell({
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileOpen}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] lg:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.5rem] text-[#131B2E] transition-colors hover:bg-[#F2F3FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004AC6] lg:hidden"
             >
               <MenuIcon />
             </button>
@@ -512,13 +514,13 @@ export default function ResidentShell({
                 aria-haspopup="listbox"
                 aria-expanded={switcherOpen}
                 onClick={() => void toggleSwitcher()}
-                className="inline-flex min-h-[40px] max-w-full items-center gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--muted)] px-2.5 py-1.5 text-left transition-colors hover:bg-[#EAEDFF]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] lg:min-h-[44px] lg:px-3"
+                className="inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-[0.5rem] border border-[#C3C6D7] bg-[#F2F3FF] px-2.5 py-1 text-left transition-colors hover:bg-[#EAEDFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004AC6] lg:min-h-[38px] lg:px-3"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#DBE1FF] text-[#0053DB]">
-                  <BuildingIcon size={16} />
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#DBE1FF] text-[#0053DB]">
+                  <BuildingIcon size={14} />
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-[13px] font-semibold leading-tight text-[var(--foreground)]">
+                  <span className="truncate text-[11px] font-medium leading-tight text-[#131B2E]">
                     {unitLabel ? (
                       <>
                         <span className="sm:hidden">{unitLabel}</span>
@@ -529,13 +531,13 @@ export default function ResidentShell({
                     )}
                   </span>
                   {unitLabel ? (
-                    <span className="hidden truncate text-[11px] leading-tight text-[var(--muted-foreground)] sm:block">
+                    <span className="hidden truncate text-[10px] leading-tight text-[#434655] sm:block">
                       {unitLabel}
                     </span>
                   ) : null}
                 </span>
-                <span className="shrink-0 text-[var(--muted-foreground)]">
-                  <ChevronDownIcon rotated={switcherOpen} size={15} />
+                <span className="shrink-0 text-[#434655]">
+                  <ChevronDownIcon rotated={switcherOpen} size={14} />
                 </span>
               </button>
 
@@ -613,8 +615,8 @@ export default function ResidentShell({
           <div ref={searchRef} className="relative hidden max-w-md flex-1 md:flex">
             <label className="relative flex w-full items-center">
               <span className="sr-only">Search Mana destinations</span>
-              <span className="pointer-events-none absolute left-3.5 text-[var(--muted-foreground)]">
-                <SearchIcon size={17} />
+              <span className="pointer-events-none absolute left-3 text-[#434655]">
+                <SearchIcon size={15} />
               </span>
               <input
                 ref={desktopSearchInputRef}
@@ -626,9 +628,9 @@ export default function ResidentShell({
                   setSearchOpen(true);
                 }}
                 placeholder="Search modules, events, or bookings..."
-                className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--muted)]/80 pl-10 pr-14 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] outline-none transition-colors focus:border-[var(--primary)] focus:bg-[var(--card)] focus:ring-2 focus:ring-[var(--primary)]/15"
+                className="h-9 w-full rounded-[0.5rem] border border-[#C3C6D7] bg-[#F2F3FF] pl-9 pr-12 text-[11px] text-[#131B2E] placeholder:text-[#434655] outline-none transition-colors focus:border-[#004AC6] focus:bg-white focus:ring-2 focus:ring-[#004AC6]/15"
               />
-              <span className="pointer-events-none absolute right-3 rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--muted-foreground)]">
+              <span className="pointer-events-none absolute right-2.5 rounded border border-[#C3C6D7] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#434655]">
                 ⌘K
               </span>
             </label>
@@ -772,7 +774,7 @@ export default function ResidentShell({
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-24 sm:px-5 lg:pb-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-3 pt-2 pb-20 sm:px-4 lg:px-4 lg:pt-3 lg:pb-4">
           {children}
         </main>
       </div>

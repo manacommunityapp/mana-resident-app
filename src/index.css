@@ -3,39 +3,45 @@
 @source '../node_modules/@manacommunityapp/ui-kit/src/**/*.{ts,tsx}';
 
 /*
- * Mana Community App Design System
- * Synced from Stitch project 1553005119988725893 DESIGN.md:
- * Cool Periwinkle canvas (#F0F4FF), pure white cards (#FFFFFF),
- * hairline borders (#EBEFF2), Deep Slate-Navy sidebar (#0F172A),
- * Sapphire Blue (#2563EB), Saffron Amber (#F59E0B), and Community Mint (#00D09C).
+ * Mana Community App Design System — Latest Stitch Token Specification
+ * Synced from Stitch project 1553005119988725893 (DESIGN.md & tailwind.config.js):
+ * - Indigo-violet gradient sidebar (#1E1B4B -> #312E81 -> #4C1D95)
+ * - Cool Periwinkle canvas (#F0F4FF) & crisp light surfaces (#FAF8FF / #FFFFFF)
+ * - Sapphire Blue (#004AC6 / #2563EB), Community Mint (#006247 / #E6FAF5 / #00D09C),
+ *   Saffron Amber (#855300 / #FEF3C7), Destructive Crimson (#BA1A1A / #FFDAD6)
+ * - Compact Plus Jakarta Sans + JetBrains Mono type scale across all portal pages
  */
 :root {
   --mana-bg-base: #f0f4ff;
   --mana-bg-card: #ffffff;
-  --mana-bg-elevated: #f8faff;
+  --mana-bg-surface: #faf8ff;
+  --mana-bg-elevated: #f2f3ff;
+  --mana-bg-container: #eaedff;
   --mana-bg-input: #ffffff;
 
-  --mana-border: #ebeff2;
-  --mana-border-hover: #cbd5e1;
+  --mana-border: #c3c6d7;
+  --mana-border-subtle: #ebeff2;
+  --mana-border-hover: #94a3b8;
 
   --mana-text-primary: #131b2e;
   --mana-text-muted: #434655;
-  --mana-text-dim: #6b7094;
+  --mana-text-dim: #737686;
 
-  --mana-accent: #2563eb;
-  --mana-accent-hover: #004ac6;
+  --mana-accent: #004ac6;
+  --mana-accent-hover: #2563eb;
   --mana-accent-pressed: #003ea8;
   --mana-accent-glow: rgba(37, 99, 235, 0.25);
   --mana-accent-soft: #eaedff;
+  --hero-gradient: linear-gradient(to bottom, #1e1b4b, #312e81, #4c1d95);
 
   --mana-secondary: #006247;
   --mana-secondary-soft: #e6faf5;
   --mana-secondary-ink: #00513b;
   --mana-mint: #00d09c;
 
-  --mana-amber: #f59e0b;
+  --mana-amber: #855300;
   --mana-amber-soft: #fef3c7;
-  --mana-amber-ink: #855300;
+  --mana-amber-ink: #684000;
 
   --mana-success: #006247;
   --mana-danger: #ba1a1a;
@@ -64,18 +70,21 @@
   --border: var(--mana-border);
   --input: var(--mana-border);
   --input-background: var(--mana-bg-input);
-  --switch-background: #cbd5e1;
-  --ring: #2563eb;
-  --radius: 0.75rem;
+  --switch-background: #c3c6d7;
+  --ring: #004ac6;
+  --radius: 0.5rem;
 
-  --sidebar: #0f172a;
-  --sidebar-foreground: #e2e8f0;
-  --sidebar-primary: #2563eb;
+  --sidebar-start: #1e1b4b;
+  --sidebar-mid: #312e81;
+  --sidebar-end: #4c1d95;
+  --sidebar: #1e1b4b;
+  --sidebar-foreground: #eef0ff;
+  --sidebar-primary: #004ac6;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #e6faf5;
-  --sidebar-accent-foreground: #006247;
+  --sidebar-accent-foreground: #00513b;
   --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #2563eb;
+  --sidebar-ring: #b4c5ff;
 
   --mana-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --mana-font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -83,12 +92,54 @@
   --font-sans: var(--mana-font-sans);
   --font-heading: var(--mana-font-heading);
   --font-mono: var(--mana-font-mono);
+
+  /* Compact type tokens matching Stitch DESIGN.md / tailwind.config.js */
+  --font-size: 14px;
+  --font-xs: 10px;
+  --font-sm: 11px;
+  --font-md: 12px;
+  --font-lg: 13px;
+  --font-xl: 14px;
+  --font-2xl: 16px;
+  --font-3xl: 20px;
+  --font-4xl: 22px;
+
+  --line-height-xs: 14px;
+  --line-height-sm: 16px;
+  --line-height-md: 17px;
+  --line-height-lg: 18px;
+  --line-height-xl: 19px;
+  --line-height-2xl: 22px;
+  --line-height-3xl: 26px;
+  --line-height-4xl: 28px;
+}
+
+@theme {
+  --text-xs: 11px;
+  --text-xs--line-height: 15px;
+  --text-sm: 12px;
+  --text-sm--line-height: 17px;
+  --text-base: 13px;
+  --text-base--line-height: 18px;
+  --text-lg: 14px;
+  --text-lg--line-height: 20px;
+  --text-xl: 15px;
+  --text-xl--line-height: 21px;
+  --text-2xl: 16px;
+  --text-2xl--line-height: 22px;
+  --text-3xl: 20px;
+  --text-3xl--line-height: 26px;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
 }
 
 @layer base {
   html {
     font-family: var(--mana-font-sans);
-    font-size: 15px;
+    font-size: 14px;
   }
 
   body,
@@ -121,20 +172,22 @@
 .dark {
   --mana-bg-base: #0f172a;
   --mana-bg-card: #162032;
+  --mana-bg-surface: #162032;
   --mana-bg-elevated: #1e293b;
+  --mana-bg-container: #1e293b;
   --mana-bg-input: #162032;
   --mana-border: #334155;
   --mana-border-hover: #475569;
-  --mana-text-primary: #e2e8f0;
-  --mana-text-muted: #94a3b8;
-  --mana-text-dim: #64748b;
-  --mana-accent: #60a5fa;
-  --mana-accent-hover: #93c5fd;
-  --mana-accent-pressed: #3b82f6;
-  --mana-accent-soft: #1e3a8a;
-  --mana-secondary: #00d09c;
-  --mana-secondary-soft: #064e3b;
-  --mana-secondary-ink: #a7f3d0;
+  --mana-text-primary: #eef0ff;
+  --mana-text-muted: #c3c6d7;
+  --mana-text-dim: #737686;
+  --mana-accent: #b4c5ff;
+  --mana-accent-hover: #dbe1ff;
+  --mana-accent-pressed: #93c5fd;
+  --mana-accent-soft: #004ac6;
+  --mana-secondary: #59fdc5;
+  --mana-secondary-soft: #00513b;
+  --mana-secondary-ink: #beffe1;
 
   --background: var(--mana-bg-base);
   --foreground: var(--mana-text-primary);
@@ -143,27 +196,22 @@
   --popover: var(--mana-bg-card);
   --popover-foreground: var(--mana-text-primary);
   --primary: var(--mana-accent);
-  --primary-foreground: #0f172a;
+  --primary-foreground: #00174b;
   --secondary: var(--mana-secondary-soft);
   --secondary-foreground: var(--mana-secondary-ink);
   --muted: var(--mana-bg-elevated);
   --muted-foreground: var(--mana-text-muted);
   --accent: var(--mana-accent-soft);
-  --accent-foreground: #dbeafe;
+  --accent-foreground: #eef0ff;
   --destructive: #93000a;
   --destructive-foreground: #ffdad6;
   --border: var(--mana-border);
   --input-background: var(--mana-bg-input);
-  --ring: #60a5fa;
+  --ring: #b4c5ff;
+}
 
-  --sidebar: #0f172a;
-  --sidebar-foreground: #e2e8f0;
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1e293b;
-  --sidebar-accent-foreground: #e2e8f0;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #60a5fa;
+.bg-sidebar {
+  background: linear-gradient(to bottom, #1e1b4b, #312e81, #4c1d95) !important;
 }
 
 .card-hover-lift {
@@ -172,7 +220,7 @@
 }
 
 .card-hover-lift:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: 0 8px 24px -4px rgba(37, 99, 235, 0.08);
   border-color: var(--mana-border-hover);
 }
