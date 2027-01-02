@@ -3,6 +3,8 @@ import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner
 import { createPortalModulesApi, type PortalRecord, type StoredUser } from '@manacommunityapp/api-sdk';
 import { hasAnyRole } from '@manacommunityapp/auth-sdk';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 
@@ -261,6 +263,7 @@ export default function StandaloneMyManaHub({
   // Money & Services state
   const [svcLoading, setSvcLoading] = useState(false);
   const [svcError, setSvcError] = useState('');
+  const [svcProblems, setSvcProblems] = useState<LoadProblems>(NO_PROBLEMS);
   const [pfmDash, setPfmDash] = useState<PortalRecord | null>(null);
   const [goldPrice, setGoldPrice] = useState<PortalRecord | null>(null);
   const [operatorCount, setOperatorCount] = useState(0);
@@ -480,6 +483,9 @@ export default function StandaloneMyManaHub({
       if (designerRes.status === 'fulfilled') setDesigners(Array.isArray(designerRes.value) ? designerRes.value : []);
       if (childrenRes.status === 'fulfilled') setChildren(Array.isArray(childrenRes.value) ? childrenRes.value : []);
       if (inboxRes.status === 'fulfilled') setParentInbox(Array.isArray(inboxRes.value) ? inboxRes.value : []);
+      const names = ['personal finance', ...(isSuperAdmin ? ['gold rate'] : []), 'recharge operators', ...(isSuperAdmin ? ['FD products'] : []), 'schools directory', 'interior designers', 'linked children', 'parent inbox'];
+      const tracked = [pfmRes, ...(isSuperAdmin ? [goldRes] : []), opRes, ...(isSuperAdmin ? [fdRes] : []), schoolRes, designerRes, childrenRes, inboxRes];
+      setSvcProblems(findLoadProblems(names, tracked));
     } catch (cause) {
       setSvcError(cause instanceof Error ? cause.message : 'Could not load Money & Services.');
     } finally {
@@ -1147,6 +1153,7 @@ export default function StandaloneMyManaHub({
       {tab === 'services' && (
         <div className="space-y-4">
           {svcError ? <NotificationBanner variant="error">{svcError}</NotificationBanner> : null}
+          <LoadProblemsBanner problems={svcProblems} onRetry={() => void loadServices()} />
           {svcLoading ? (
             <div className="grid min-h-32 place-items-center"><Spinner label="Loading Money, Schools & Interiors" /></div>
           ) : (

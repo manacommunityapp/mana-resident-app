@@ -33,6 +33,8 @@ import {
   StatCard,
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 const hi = createHealthIntelligenceApi(api);
 void createPortalModulesApi;
@@ -96,6 +98,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [family, setFamily] = useState<HealthFamilyMemberItem[]>([]);
   const [patientId, setPatientId] = useState<string>('');
@@ -186,6 +189,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
         hi.listAiSessions(),
         hi.listCareJourneys(),
       ]);
+      setProblems(findLoadProblems(['family profiles', 'medical records', 'lab extractions', 'biomarker catalog', 'observations', 'medications', 'consents', 'access logs', 'AI sessions', 'care journeys'], [fam, recs, exts, cat, obs, meds, grants, logs, sessions, journeys]));
 
       if (fam.status === 'fulfilled') setFamily(fam.value);
       if (recs.status === 'fulfilled') setRecords(recs.value);
@@ -470,6 +474,7 @@ export default function ResidentHealthHubPage({ memberName }: { memberName?: str
           {notice.text}
         </NotificationBanner>
       )}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadWorkspace(patientId)} />
 
       <div className="flex flex-wrap gap-2">
         {(

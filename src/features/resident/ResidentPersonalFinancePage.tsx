@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 type FinanceTab = 'pfm' | 'fd-gold' | 'mf-loans' | 'recharge-khata';
@@ -61,6 +63,7 @@ export default function ResidentPersonalFinancePage({
   const [rechargePlan, setRechargePlan] = useState('');
   const [plans, setPlans] = useState<PortalRecord[]>([]);
   const [khataName, setKhataName] = useState('');
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -97,6 +100,9 @@ export default function ResidentPersonalFinancePage({
       if (res[12].status === 'fulfilled') setMyLoans(res[12].value);
       if (res[13].status === 'fulfilled') setOperators(res[13].value);
       if (res[14].status === 'fulfilled') setKhataParties(res[14].value);
+      const names = ['personal finance dashboard', 'accounts', 'budgets', 'transactions', 'savings goals', ...(canViewSimulations ? ['FD products', 'my FDs', 'gold price', 'gold holdings', 'mutual funds', 'mutual fund holdings', 'loan offers', 'my loans'] : []), 'recharge operators', 'khata parties'];
+      const tracked = [res[0], res[1], res[2], res[3], res[4], ...(canViewSimulations ? [res[5], res[6], res[7], res[8], res[9], res[10], res[11], res[12]] : []), res[13], res[14]];
+      setProblems(findLoadProblems(names, tracked));
     } finally {
       setLoading(false);
     }
@@ -163,6 +169,7 @@ export default function ResidentPersonalFinancePage({
       />
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Net Worth / Balance" value={`INR ${textOf(dash, 'netWorth', 'totalBalance')}`} />

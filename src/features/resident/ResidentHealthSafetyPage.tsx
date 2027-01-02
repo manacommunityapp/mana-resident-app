@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 type HealthTab = 'doctors' | 'labs-pharmacy' | 'healthguard' | 'sos';
@@ -42,6 +44,7 @@ export default function ResidentHealthSafetyPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [doctors, setDoctors] = useState<PortalRecord[]>([]);
   const [camps, setCamps] = useState<PortalRecord[]>([]);
@@ -77,6 +80,12 @@ export default function ResidentHealthSafetyPage() {
         ext.listMySosAlerts(),
         api.get<PortalRecord[]>('/health/labs/packages'),
       ]);
+      setProblems(
+        findLoadProblems(
+          ['doctors', 'health camps', 'appointments', 'lab collections', 'pharmacy orders', 'family profiles', 'HealthGuard profile', 'emergency contacts', 'SOS alerts', 'lab packages'],
+          res,
+        ),
+      );
       if (res[0].status === 'fulfilled') setDoctors(res[0].value);
       if (res[1].status === 'fulfilled') setCamps(res[1].value);
       if (res[2].status === 'fulfilled') setAppointments(res[2].value);
@@ -116,6 +125,7 @@ export default function ResidentHealthSafetyPage() {
       />
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="flex flex-wrap gap-2">
         {(

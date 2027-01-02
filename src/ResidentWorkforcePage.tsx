@@ -4,6 +4,8 @@ import type { MwJobApplication, MwJobListing, MwPoolApplication, MwPoolListing, 
 import { Badge, Button, Card, CardContent, DataTable, FormField, Input, Modal, NotificationBanner, PageHeader, Select, Spinner, Textarea } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import { unavailableReason } from './lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 const wf = createWorkforceApi(api);
 
@@ -23,6 +25,7 @@ export default function ResidentWorkforcePage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   async function refresh() {
     setLoading(true);
@@ -34,6 +37,7 @@ export default function ResidentWorkforcePage() {
         wf.getMyPoolApplications(),
         wf.getMyPassport(),
       ]);
+      setProblems(findLoadProblems(['community jobs', 'job applications', 'open shifts', 'shift applications'], [jobsRes, jobAppsRes, poolRes, poolAppsRes]));
       setJobs(jobsRes.status === 'fulfilled' ? jobsRes.value : []);
       setJobApps(jobAppsRes.status === 'fulfilled' ? jobAppsRes.value : []);
       setPoolShifts(poolRes.status === 'fulfilled' ? poolRes.value : []);
@@ -134,6 +138,8 @@ export default function ResidentWorkforcePage() {
         description="Discover local jobs and part-time shifts across Mana businesses, and maintain your consent-controlled Skill Passport."
       />
       {message ? <NotificationBanner variant={message.kind}>{message.text}</NotificationBanner> : null}
+
+      <LoadProblemsBanner problems={problems} onRetry={() => void refresh()} />
 
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={tab === 'jobs' ? 'primary' : 'outline'} onClick={() => setTab('jobs')}>Job Board ({jobs.length})</Button>

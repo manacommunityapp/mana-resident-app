@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 type TravelTab = 'commute' | 'mobility' | 'trips' | 'movies-experiences';
@@ -58,6 +60,7 @@ export default function ResidentTravelHubPage({
   const [rideType, setRideType] = useState('AUTO');
   const [pickupZone, setPickupZone] = useState('');
   const [dropZone, setDropZone] = useState('');
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
   const fromZone = zones.find((z) => String(z.id) === pickupZone);
   const toZone = zones.find((z) => String(z.id) === dropZone);
 
@@ -76,6 +79,12 @@ export default function ResidentTravelHubPage({
         ext.listExperiences(),
         api.get<PortalRecord[]>('/mobility/service-zones'),
       ]);
+      setProblems(
+        findLoadProblems(
+          ['carpool rides', 'my ride offers', 'my ride bookings', 'active mobility trips', 'mobility history', 'community trips', 'trip bookings', ...(canViewMovies ? ['movies'] : []), 'experiences', 'service zones'],
+          [res[0], res[1], res[2], res[3], res[4], res[5], res[6], ...(canViewMovies ? [res[7]] : []), res[8], res[9]],
+        ),
+      );
       if (res[0].status === 'fulfilled') setRides(res[0].value);
       if (res[1].status === 'fulfilled') setMyOffers(res[1].value);
       if (res[2].status === 'fulfilled') setMyRideBookings(res[2].value);
@@ -135,6 +144,7 @@ export default function ResidentTravelHubPage({
       />
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="flex flex-wrap gap-2">
         {(

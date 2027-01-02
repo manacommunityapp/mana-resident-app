@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Badge, Button, Card, CardContent, DateField, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, DateField, Input, Modal, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { createCommunityFacilitiesApi, createUnifiedPaymentApi, type MarketplaceCheckoutOptions, type CommunityFacilitySummary, type PageResponse, type ResidentFacilityBooking } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
 import FacilityAvailability from './FacilityAvailability';
@@ -76,13 +76,15 @@ export default function ResidentBookingsPage({ canBook = false, canViewSlots = f
       Number.isFinite(Number(booking.totalAmount)) && Number(booking.totalAmount) > 0;
   }
 
-  async function createBooking(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setCreating(true); setError(''); setNotice('');
+  const [pendingCancel, setPendingCancel] = useState<ResidentFacilityBooking | null>(null);
+  const [pendingPaidSubmit, setPendingPaidSubmit] = useState(false);
+
+  async function submitBookingRequest() {
+    setCreating(true); setError(''); setNotice('');
     try {
       if (!selectedBookable) throw new Error('This facility cannot be booked with the available payment options.');
       if (!timeRangeValid) throw new Error('End time must be later than start time.');
       if (!guestCountValid) throw new Error(selectedFacility?.capacity == null ? 'Enter a valid guest count.' : `This facility allows up to ${selectedFacility.capacity} guests.`);
-      if (paidResource && !window.confirm('Request this paid booking? Review the server-calculated amount before making payment.')) return;
       const booking = await api.post<PayableBooking>('/resource-booking/bookings', {
         resourceId: Number(resourceId), bookingDate, startTime, endTime,
         purpose: purpose.trim() || undefined,
@@ -105,8 +107,23 @@ export default function ResidentBookingsPage({ canBook = false, canViewSlots = f
     finally { setCreating(false); }
   }
 
-  async function cancel(booking: ResidentFacilityBooking) {
-    if (!window.confirm('Cancel this booking? The backend may apply a cancellation fee and calculate a refund based on its policy.')) return;
+  async function createBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedBookable) { setError('This facility cannot be booked with the available payment options.'); return; }
+    if (!timeRangeValid) { setError('End time must be later than start time.'); return; }
+    if (!guestCountValid) { setError(selectedFacility?.capacity == null ? 'Enter a valid guest count.' : `This facility allows up to ${selectedFacility.capacity} guests.`); return; }
+    if (paidResource) {
+      setError(''); setNotice('');
+      setPendingPaidSubmit(true);
+      return;
+    }
+    await submitBookingRequest();
+  }
+
+  async function confirmCancel() {
+    const booking = pendingCancel;
+    if (!booking) return;
+    setPendingCancel(null);
     setBusyId(booking.id); setError('');
     try {
       await facilitiesApi.cancelMyBooking(booking.id, 'Cancelled by resident');
@@ -170,7 +187,7 @@ export default function ResidentBookingsPage({ canBook = false, canViewSlots = f
                 {canPayBooking(booking) || cancellable ? (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {canPayBooking(booking) ? <Button size="sm" disabled={Boolean(paymentBooking)} onClick={() => setPaymentBooking(booking)}>Pay or resume</Button> : null}
-                    {cancellable ? <Button size="sm" variant="outline" disabled={busyId !== null || Boolean(paymentBooking)} onClick={() => void cancel(booking)}>{busyId === booking.id ? 'Cancelling…' : 'Cancel booking'}</Button> : null}
+                    {cancellable ? <Button size="sm" variant="outline" disabled={busyId !== null || Boolean(paymentBooking)} onClick={() => setPendingCancel(booking)}>{busyId === booking.id ? 'Cancelling…' : 'Cancel booking'}</Button> : null}
                   </div>
                 ) : null}
               </div>
@@ -178,10 +195,40 @@ export default function ResidentBookingsPage({ canBook = false, canViewSlots = f
           })}
         </div>
         {/* Desktop table */}
-        <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th className="p-3.5 font-semibold">Facility</th><th className="p-3.5 font-semibold">Date and time</th><th className="p-3.5 font-semibold">Booking</th><th className="p-3.5 font-semibold">Payment</th><th className="p-3.5 font-semibold">Amount</th><th className="p-3.5 font-semibold">Action</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{result.content.map((booking) => { const status = booking.status.toUpperCase(); const cancellable = ['PENDING', 'CONFIRMED', 'WAITLISTED'].includes(status); return <tr key={booking.id}><td className="p-3.5"><div className="font-medium text-[var(--foreground)]">{booking.resourceName}</div><div className="text-xs text-[var(--muted-foreground)]">{booking.resourceCategory || ''}</div></td><td className="p-3.5">{dateLabel(booking.bookingDate)}<div className="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">{booking.startTime || '—'}–{booking.endTime || '—'}</div></td><td className="p-3.5"><div className="font-mono text-xs font-medium tabular-nums">{booking.bookingNumber || `#${booking.id}`}</div><div className="mt-1 flex flex-wrap items-center gap-1.5"><Badge variant={status === 'CONFIRMED' || status === 'CHECKED_IN' ? 'success' : status === 'CANCELLED' ? 'danger' : 'warning'}>{booking.status}</Badge>{booking.approvalStatus ? <span className="text-xs text-[var(--muted-foreground)]">{booking.approvalStatus}</span> : null}</div>{status === 'CANCELLED' && booking.cancellationFee != null ? <div className="mt-1 text-xs text-[var(--muted-foreground)] tabular-nums">Fee ₹{Number(booking.cancellationFee).toLocaleString('en-IN')}; refund ₹{Number(booking.refundAmount || 0).toLocaleString('en-IN')}</div> : null}</td><td className="p-3.5">{booking.paymentStatus || '—'}{booking.holdExpiresAt && ['PENDING', 'INITIATED'].includes(booking.paymentStatus || '') ? <div className="text-xs text-[var(--muted-foreground)]">Payment deadline {booking.holdExpiresAt.replace('T', ' ')}</div> : null}</td><td className="p-3.5 font-mono font-medium tabular-nums">{booking.totalAmount == null ? '—' : `₹${Number(booking.totalAmount).toLocaleString('en-IN')}`}</td><td className="p-3.5"><div className="flex flex-wrap gap-2">{canPayBooking(booking) ? <Button size="sm" disabled={Boolean(paymentBooking)} onClick={() => setPaymentBooking(booking)}>Pay or resume</Button> : null}{cancellable ? <Button size="sm" variant="outline" disabled={busyId !== null || Boolean(paymentBooking)} onClick={() => void cancel(booking)}>{busyId === booking.id ? 'Cancelling…' : 'Cancel booking'}</Button> : null}{!cancellable && !canPayBooking(booking) ? '—' : null}</div></td></tr>; })}</tbody></table></div>
+        <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th className="p-3.5 font-semibold">Facility</th><th className="p-3.5 font-semibold">Date and time</th><th className="p-3.5 font-semibold">Booking</th><th className="p-3.5 font-semibold">Payment</th><th className="p-3.5 font-semibold">Amount</th><th className="p-3.5 font-semibold">Action</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{result.content.map((booking) => { const status = booking.status.toUpperCase(); const cancellable = ['PENDING', 'CONFIRMED', 'WAITLISTED'].includes(status); return <tr key={booking.id}><td className="p-3.5"><div className="font-medium text-[var(--foreground)]">{booking.resourceName}</div><div className="text-xs text-[var(--muted-foreground)]">{booking.resourceCategory || ''}</div></td><td className="p-3.5">{dateLabel(booking.bookingDate)}<div className="font-mono text-xs text-[var(--muted-foreground)] tabular-nums">{booking.startTime || '—'}–{booking.endTime || '—'}</div></td><td className="p-3.5"><div className="font-mono text-xs font-medium tabular-nums">{booking.bookingNumber || `#${booking.id}`}</div><div className="mt-1 flex flex-wrap items-center gap-1.5"><Badge variant={status === 'CONFIRMED' || status === 'CHECKED_IN' ? 'success' : status === 'CANCELLED' ? 'danger' : 'warning'}>{booking.status}</Badge>{booking.approvalStatus ? <span className="text-xs text-[var(--muted-foreground)]">{booking.approvalStatus}</span> : null}</div>{status === 'CANCELLED' && booking.cancellationFee != null ? <div className="mt-1 text-xs text-[var(--muted-foreground)] tabular-nums">Fee ₹{Number(booking.cancellationFee).toLocaleString('en-IN')}; refund ₹{Number(booking.refundAmount || 0).toLocaleString('en-IN')}</div> : null}</td><td className="p-3.5">{booking.paymentStatus || '—'}{booking.holdExpiresAt && ['PENDING', 'INITIATED'].includes(booking.paymentStatus || '') ? <div className="text-xs text-[var(--muted-foreground)]">Payment deadline {booking.holdExpiresAt.replace('T', ' ')}</div> : null}</td><td className="p-3.5 font-mono font-medium tabular-nums">{booking.totalAmount == null ? '—' : `₹${Number(booking.totalAmount).toLocaleString('en-IN')}`}</td><td className="p-3.5"><div className="flex flex-wrap gap-2">{canPayBooking(booking) ? <Button size="sm" disabled={Boolean(paymentBooking)} onClick={() => setPaymentBooking(booking)}>Pay or resume</Button> : null}{cancellable ? <Button size="sm" variant="outline" disabled={busyId !== null || Boolean(paymentBooking)} onClick={() => setPendingCancel(booking)}>{busyId === booking.id ? 'Cancelling…' : 'Cancel booking'}</Button> : null}{!cancellable && !canPayBooking(booking) ? '—' : null}</div></td></tr>; })}</tbody></table></div>
         <div className="flex items-center justify-between border-t border-[var(--border)] p-3.5"><span className="text-sm text-[var(--muted-foreground)] tabular-nums">Page {page + 1} of {Math.max(result.totalPages, 1)}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={loading || page === 0} onClick={() => setPage((value) => value - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={loading || page + 1 >= result.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button></div></div>
       </CardContent></Card>
     ) : null}
     <p className="text-xs text-slate-500">Cancellations are checked against booking ownership by the backend. The backend calculates any fee and refund.</p>
+    <Modal
+      open={pendingPaidSubmit}
+      onClose={() => { if (!creating) setPendingPaidSubmit(false); }}
+      title="Confirm paid booking request"
+      description="Request this paid booking and review the server-calculated amount before making payment."
+      size="sm"
+      footer={
+        <>
+          <Button variant="outline" disabled={creating} onClick={() => setPendingPaidSubmit(false)}>Cancel</Button>
+          <Button disabled={creating} onClick={() => { setPendingPaidSubmit(false); void submitBookingRequest(); }}>Request booking</Button>
+        </>
+      }
+    >
+      <p className="text-sm text-slate-600">You will review the payable total before opening checkout.</p>
+    </Modal>
+    <Modal
+      open={Boolean(pendingCancel)}
+      onClose={() => { if (busyId === null) setPendingCancel(null); }}
+      title="Cancel booking"
+      description="Cancel this booking? The backend may apply a cancellation fee and calculate a refund based on its policy."
+      size="sm"
+      footer={
+        <>
+          <Button variant="outline" disabled={busyId !== null} onClick={() => setPendingCancel(null)}>Keep booking</Button>
+          <Button variant="danger" disabled={busyId !== null} onClick={() => void confirmCancel()}>Cancel booking</Button>
+        </>
+      }
+    >
+      <p className="text-sm text-slate-600">{pendingCancel ? `${pendingCancel.resourceName} (${pendingCancel.bookingNumber || '#' + pendingCancel.id})` : ''}</p>
+    </Modal>
   </div>;
 }

@@ -15,6 +15,8 @@ import {
   Textarea,
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 export type CpnTab = 'feed' | 'jobs' | 'mentors' | 'profile';
 
@@ -55,6 +57,7 @@ export default function ResidentCpnPage({
   onTabChange?: (tab: CpnTab) => void;
 }) {
   const [tab, setTab] = useState<CpnTab>(initialTab);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
   const [feed, setFeed] = useState<AnyRec[]>([]);
   const [directory, setDirectory] = useState<AnyRec[]>([]);
   const [jobs, setJobs] = useState<AnyRec[]>([]);
@@ -107,6 +110,7 @@ export default function ResidentCpnPage({
       api.get<unknown>('/cpn/mentorships/my'),
       api.get<unknown>('/cpn/profile/me'),
     ]);
+    setProblems(findLoadProblems(['CPN feed', 'directory', 'job referrals', 'mentors', 'mentorships', 'CPN profile'], [fRes, dRes, jRes, mRes, myMRes, pRes]));
     if (fRes.status === 'fulfilled') setFeed(asList(fRes.value));
     if (dRes.status === 'fulfilled') setDirectory(asList(dRes.value));
     if (jRes.status === 'fulfilled') setJobs(asList(jRes.value));
@@ -233,6 +237,8 @@ export default function ResidentCpnPage({
           {notice.text}
         </NotificationBanner>
       ) : null}
+
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Network profiles" value={loading ? '…' : String(directory.length)} />

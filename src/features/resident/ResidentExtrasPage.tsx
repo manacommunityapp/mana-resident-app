@@ -16,6 +16,8 @@ import {
 } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { unavailableReason } from '../../lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 export type ResidentExtrasTab = 'tracking' | 'wearables' | 'pooja' | 'housie';
 
@@ -56,6 +58,7 @@ export default function ResidentExtrasPage({
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   // Tracking state
   const [bookingId, setBookingId] = useState(routeBookingId ?? '');
@@ -109,6 +112,7 @@ export default function ResidentExtrasPage({
       setPoojaTypes(ptRes.status === 'fulfilled' ? asList(ptRes.value) : []);
       setMyPoojas(mpRes.status === 'fulfilled' ? asList(mpRes.value) : []);
       setMyPoojasError(mpRes.status === 'rejected' ? unavailableReason(mpRes.reason, 'My Pooja Registrations') : null);
+      setProblems(findLoadProblems(['wearable providers', 'pooja types'], [wRes, ptRes]));
     } finally {
       setLoading(false);
     }
@@ -180,6 +184,7 @@ export default function ResidentExtrasPage({
           {notice.text}
         </NotificationBanner>
       )}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadOverviewData()} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Connected Wearables" value={providers.filter((p) => String(p.status).toUpperCase() === 'CONNECTED').length} helper={`Total providers: ${providers.length}`} />

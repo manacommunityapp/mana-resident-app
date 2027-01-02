@@ -3,6 +3,8 @@ import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { unavailableReason } from '../../lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 import { localDate } from '../../lib/localDate';
 
 const ext = createPortalModulesApi(api);
@@ -53,6 +55,7 @@ export default function ResidentVisitorsAccessPage({
 
   const [visitorsError, setVisitorsError] = useState<string | null>(null);
   const [passesError, setPassesError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitorPurpose, setVisitorPurpose] = useState('Guest Visit');
@@ -105,6 +108,12 @@ export default function ResidentVisitorsAccessPage({
       if (res[7].status === 'fulfilled') setAmenityInvites(res[7].value);
       if (res[8].status === 'fulfilled') setEventsDash(res[8].value);
       if (res[9].status === 'fulfilled') setPassesSummary(res[9].value);
+      setProblems(
+        findLoadProblems(
+          ['pending visitors', 'whitelist', 'parcels', 'vehicle history', ...(canViewChildExitDashboard ? ['child exit requests'] : []), 'amenity invites', 'events dashboard', 'passes summary'],
+          [res[1], res[2], res[3], res[4], ...(canViewChildExitDashboard ? [res[6]] : []), res[7], res[8], res[9]],
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -146,6 +155,7 @@ export default function ResidentVisitorsAccessPage({
       />
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-3" role="tablist" aria-label="Visitors and access sections">
         {(

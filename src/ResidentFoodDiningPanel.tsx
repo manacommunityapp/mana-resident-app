@@ -12,6 +12,8 @@ import {
   Spinner,
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 type AnyRec = Record<string, unknown>;
 
@@ -45,6 +47,7 @@ export default function ResidentFoodDiningPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -55,6 +58,7 @@ export default function ResidentFoodDiningPanel() {
       api.get<unknown>('/food/catering/caterers'),
       api.get<unknown>('/food/community-kitchens'),
     ]);
+    setProblems(findLoadProblems(['home chefs', 'recipes', 'dining reservations', 'caterers', 'community kitchens'], [chRes, rRes, rsRes, catRes, kRes]));
     if (chRes.status === 'fulfilled') setChefs(asList(chRes.value));
     if (rRes.status === 'fulfilled') setRecipes(asList(rRes.value));
     if (rsRes.status === 'fulfilled') setReservations(asList(rsRes.value));
@@ -115,6 +119,8 @@ export default function ResidentFoodDiningPanel() {
           {notice.text}
         </NotificationBanner>
       ) : null}
+
+      <LoadProblemsBanner problems={problems} onRetry={() => void load()} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

@@ -14,6 +14,8 @@ import {
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import { unavailableReason } from './lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 export type DealsTab = 'offers' | 'claims' | 'demand' | 'loyalty';
 
@@ -63,6 +65,7 @@ export default function ResidentDealsPage({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   useEffect(() => {
     setTab(initialTab);
@@ -83,6 +86,7 @@ export default function ResidentDealsPage({
       api.get<unknown>('/food/loyalty/programs'),
       api.get<unknown>('/food/loyalty/my-info'),
     ]);
+    setProblems(findLoadProblems(['offers', 'flash sales', 'my claims', 'demand pools', 'loyalty info'], [oRes, fsRes, cRes, pRes, liRes]));
     if (oRes.status === 'fulfilled') setOffers(asList(oRes.value));
     if (fsRes.status === 'fulfilled') setFlashSales(asList(fsRes.value));
     if (cRes.status === 'fulfilled') setClaims(asList(cRes.value));
@@ -138,6 +142,8 @@ export default function ResidentDealsPage({
           {notice.text}
         </NotificationBanner>
       ) : null}
+
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Local offers" value={loading ? '…' : String(offers.length)} />

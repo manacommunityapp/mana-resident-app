@@ -15,6 +15,8 @@ import {
   StatCard,
 } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 export type MoveGroupTab = 'move-requests' | 'group-invites';
 
@@ -47,6 +49,7 @@ export default function ResidentMoveAndGroupInvitesPage({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [moves, setMoves] = useState<AnyRec[]>([]);
   const [invites, setInvites] = useState<AnyRec[]>([]);
@@ -79,6 +82,7 @@ export default function ResidentMoveAndGroupInvitesPage({
         api.get<unknown>('/move-requests/my'),
         api.get<unknown>('/visitors/group-invites'),
       ]);
+      setProblems(findLoadProblems(['move requests', 'group invites'], [mvRes, invRes]));
       setMoves(mvRes.status === 'fulfilled' ? asList(mvRes.value) : []);
       const invList = invRes.status === 'fulfilled' ? asList(invRes.value) : [];
       setInvites(invList);
@@ -174,6 +178,7 @@ export default function ResidentMoveAndGroupInvitesPage({
           {notice.text}
         </NotificationBanner>
       )}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="My Move Requests" value={moves.length} />

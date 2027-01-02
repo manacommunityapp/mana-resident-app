@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createUnifiedPaymentApi, type MarketplaceCheckoutOptions, type UnifiedPaymentOrder } from '@manacommunityapp/api-sdk';
-import { Badge, Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { Badge, Button, Card, CardContent, Modal, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import { openHostedCheckout, supportsHostedGateway, type HostedGateway } from './lib/hostedCheckout';
 
@@ -120,10 +120,17 @@ export default function ReferencePaymentPanel({ referenceType, referenceId, refe
     }
   }
 
+  const [confirmPayOpen, setConfirmPayOpen] = useState(false);
+
   async function checkout() {
     if (!order || busy || !openStatuses.includes(order.status)) return;
     if (!supportsHostedGateway(order.gateway)) { setError('The backend returned an unsupported gateway.'); return; }
-    if (!window.confirm('Continue to ' + order.gateway + ' to pay ' + money(order.grossAmount) + ' for ' + referenceLabel + '?')) return;
+    setConfirmPayOpen(true);
+  }
+
+  async function confirmCheckout() {
+    if (!order || busy || !openStatuses.includes(order.status)) return;
+    setConfirmPayOpen(false);
     setBusy(true);
     setError('');
     setNotice('');
@@ -194,5 +201,20 @@ export default function ReferencePaymentPanel({ referenceType, referenceId, refe
       {captured && <Button variant="outline" disabled={busy} onClick={() => void checkStatus()}>Refresh reservation payment status</Button>}
     </>}
     <p className="text-xs text-slate-500">Payment confirmation comes from the backend. If checkout closes or remains pending, check its status before retrying.</p>
+    <Modal
+      open={confirmPayOpen}
+      onClose={() => { if (!busy) setConfirmPayOpen(false); }}
+      title="Continue to payment gateway"
+      description={order ? `Continue to ${order.gateway} to pay ${money(order.grossAmount)} for ${referenceLabel}?` : undefined}
+      size="sm"
+      footer={
+        <>
+          <Button variant="outline" disabled={busy} onClick={() => setConfirmPayOpen(false)}>Cancel</Button>
+          <Button disabled={busy} onClick={() => void confirmCheckout()}>Continue</Button>
+        </>
+      }
+    >
+      <p className="text-sm text-slate-600">You will be returned here for backend verification after checkout.</p>
+    </Modal>
   </CardContent></Card>;
 }

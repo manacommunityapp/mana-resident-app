@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 type HhTab = 'unit-vehicles' | 'daily-help';
@@ -19,6 +21,7 @@ export default function ResidentHouseholdDailyHelpPage({ initialTab = 'unit-vehi
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [household, setHousehold] = useState<PortalRecord>({});
   const [vehicles, setVehicles] = useState<PortalRecord[]>([]);
@@ -39,6 +42,7 @@ export default function ResidentHouseholdDailyHelpPage({ initialTab = 'unit-vehi
         ext.listMyHouseholdStaff(),
         ext.getDailyHelpAttendanceHistory(),
       ]);
+      setProblems(findLoadProblems(['household', 'vehicles', 'daily help', 'attendance logs'], res));
       if (res[0].status === 'fulfilled') setHousehold(res[0].value);
       if (res[1].status === 'fulfilled') setVehicles(res[1].value);
       if (res[2].status === 'fulfilled') setMyStaff(res[2].value);
@@ -72,6 +76,7 @@ export default function ResidentHouseholdDailyHelpPage({ initialTab = 'unit-vehi
       />
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="My Unit" value={textOf(household, 'flatNumber', 'unitNumber')} />

@@ -3,6 +3,8 @@ import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { unavailableReason } from '../../lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 type ExtTab = 'forum' | 'polls-surveys' | 'home-services' | 'dining-grocery' | 'sports' | 'family-privacy';
@@ -91,6 +93,7 @@ export default function ResidentCommunityExtPage({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [posts, setPosts] = useState<PortalRecord[]>([]);
   const [polls, setPolls] = useState<PortalRecord[]>([]);
@@ -131,6 +134,9 @@ export default function ResidentCommunityExtPage({
         ext.getPrivacySettings(),
         ext.listMyDataRightsRequests(),
       ]);
+      const names = ['forum discussions', 'surveys', 'home-service staff', 'home-service packages', 'InstaHelp bookings', 'restaurants', ...(canViewPantry ? ['pantry'] : []), 'family members', 'privacy settings', 'data rights'];
+      const tracked = [res[0], res[2], res[3], res[4], res[5], res[6], ...(canViewPantry ? [res[7]] : []), res[8], res[9], res[10]];
+      setProblems(findLoadProblems(names, tracked));
       if (res[0].status === 'fulfilled') setPosts(res[0].value);
       if (res[1].status === 'fulfilled') {
         setPolls(res[1].value);
@@ -186,6 +192,7 @@ export default function ResidentCommunityExtPage({
       />
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="flex flex-wrap gap-2">
         {(

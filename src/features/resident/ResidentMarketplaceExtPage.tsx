@@ -3,6 +3,8 @@ import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { unavailableReason } from '../../lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 
@@ -27,6 +29,7 @@ export default function ResidentMarketplaceExtPage({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [donations, setDonations] = useState<PortalRecord[]>([]);
   const [lostFound, setLostFound] = useState<PortalRecord[]>([]);
@@ -66,6 +69,9 @@ export default function ResidentMarketplaceExtPage({
         ext.listAuctions(),
         ext.listBazaarEvents(),
       ]);
+      const names = [...(canViewMarketplace ? ['donations', 'lost & found', 'group orders'] : []), 'group buying deals', 'demand board', 'bazaar events'];
+      const tracked = [...(canViewMarketplace ? [results[0], results[1], results[2]] : []), results[3], results[4], results[6]];
+      setProblems(findLoadProblems(names, tracked));
       if (results[0].status === 'fulfilled') setDonations(results[0].value);
       if (results[1].status === 'fulfilled') setLostFound(results[1].value);
       if (results[2].status === 'fulfilled') setGroupOrders(results[2].value);
@@ -128,6 +134,7 @@ export default function ResidentMarketplaceExtPage({
           {notice.text}
         </NotificationBanner>
       )}
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="flex flex-wrap gap-2">
         {(

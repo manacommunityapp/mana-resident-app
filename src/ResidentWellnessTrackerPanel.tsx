@@ -13,6 +13,8 @@ import {
   StatCard,
 } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 interface MealLog {
   id?: number;
@@ -66,6 +68,7 @@ export default function ResidentWellnessTrackerPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,6 +78,7 @@ export default function ResidentWellnessTrackerPanel() {
       api.get<DailySummary>(`/wellness/summary?date=${date}`),
       api.get<ChallengeRow[]>('/wellness/challenges'),
     ]);
+    setProblems(findLoadProblems(['meals', 'water logs', 'daily summary', 'challenges'], [mRes, wRes, sRes, cRes]));
     if (mRes.status === 'fulfilled') setMeals(Array.isArray(mRes.value) ? mRes.value : []);
     if (wRes.status === 'fulfilled') setWaterLogs(Array.isArray(wRes.value) ? wRes.value : []);
     if (sRes.status === 'fulfilled') setSummary(sRes.value ?? null);
@@ -160,6 +164,8 @@ export default function ResidentWellnessTrackerPanel() {
           {notice.text}
         </NotificationBanner>
       ) : null}
+
+      <LoadProblemsBanner problems={problems} onRetry={() => void load()} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Calories logged" value={loading ? '…' : `${totalCalories} kcal`} />

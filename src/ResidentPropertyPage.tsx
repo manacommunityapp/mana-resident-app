@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Card, CardContent, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 interface PropertyUnit {
   id: string;
@@ -68,6 +70,7 @@ export default function ResidentPropertyPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [nocType, setNocType] = useState<'MOVE_IN' | 'MOVE_OUT'>('MOVE_IN');
   const [unitNumber, setUnitNumber] = useState('');
@@ -85,6 +88,7 @@ export default function ResidentPropertyPage() {
         api.get<{ towers?: TowerSummary[] } | TowerSummary[]>('/cpos/towers/summary'),
         api.get<{ insights?: AiInsight[] } | AiInsight[]>('/cpos/ai-insights'),
       ]);
+      setProblems(findLoadProblems(['my units', 'move-in/out NOCs', 'flat documents', 'tower summary', 'AI insights'], [propsRes, nocsRes, docsRes, towersRes, aiRes]));
       if (propsRes.status === 'fulfilled') {
         const list = asArray<PropertyUnit>(propsRes.value);
         setProperties(list);
@@ -142,6 +146,7 @@ export default function ResidentPropertyPage() {
 
       {error && <NotificationBanner variant="error" title="Property error">{error}</NotificationBanner>}
       {notice && <NotificationBanner variant="success" title="Updated">{notice}</NotificationBanner>}
+      <LoadProblemsBanner problems={problems} onRetry={() => void load()} />
 
       {loading ? (
         <Spinner label="Loading property workspace" />

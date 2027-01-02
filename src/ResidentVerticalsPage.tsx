@@ -11,6 +11,8 @@ import type {
 import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 import { unavailableReason } from './lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 import ResidentFoodDiningPanel from './ResidentFoodDiningPanel';
 
 const eco = createEcosystemApi(api);
@@ -33,6 +35,7 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,6 +48,7 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
         eco.getMyPets(),
         eco.getMyVehicles(),
       ]);
+      setProblems(findLoadProblems(['interior designers', 'meal plans', 'dining events', 'pets', 'vehicles'], [idRes, mpRes, deRes, ptRes, vhRes]));
       if (jwRes.status === 'fulfilled') {
         setJewellers(Array.isArray(jwRes.value) ? jwRes.value : []);
         setJewelleryError(null);
@@ -123,6 +127,7 @@ export default function ResidentVerticalsPage({ initialTab = 'jewellery' }: { in
       />
       {error ? <NotificationBanner variant="error">{error}</NotificationBanner> : null}
       {notice ? <NotificationBanner variant="success">{notice}</NotificationBanner> : null}
+      <LoadProblemsBanner problems={problems} onRetry={() => void load()} />
 
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={tab === 'jewellery' ? 'primary' : 'outline'} onClick={() => setTab('jewellery')}>Jewellery ({jewellers.length})</Button>

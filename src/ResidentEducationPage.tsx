@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { createEducationApi, type EduRecord } from '@manacommunityapp/api-sdk';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 
 const eduApi = createEducationApi(api);
 const EDUCATION_PORTAL_URL = 'https://education.dev.manacommunityhub.com';
@@ -32,6 +34,8 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
+  const [childProblems, setChildProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [parentDashboard, setParentDashboard] = useState<EduRecord>({});
   const [children, setChildren] = useState<EduRecord[]>([]);
@@ -65,6 +69,7 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
         eduApi.listSchoolBuses(),
         eduApi.listSchoolBusRoutes(),
       ]);
+      setProblems(findLoadProblems(['parent dashboard', 'linked children', 'parent inbox', 'student dashboard', 'notifications', 'school buses', 'bus routes'], res));
       if (res[0].status === 'fulfilled') setParentDashboard(res[0].value);
       if (res[1].status === 'fulfilled') setChildren(res[1].value);
       if (res[2].status === 'fulfilled') setParentInbox(res[2].value);
@@ -110,6 +115,13 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
       sectionId ? eduApi.listQuizzes(instId, sectionId) : Promise.resolve([]),
     ]).then(([attRes, hwRes, ttRes, exRes, certRes, feeRes, matRes, quizRes]) => {
       if (!active) return;
+      const names = ['attendance', 'certificates', 'fee invoices'];
+      const tracked: PromiseSettledResult<unknown>[] = [attRes, certRes, feeRes];
+      if (sectionId) {
+        names.push('homework', 'timetable', 'examinations', 'learning materials', 'quizzes');
+        tracked.push(hwRes, ttRes, exRes, matRes, quizRes);
+      }
+      setChildProblems(findLoadProblems(names, tracked));
       if (attRes.status === 'fulfilled') setAttendance(attRes.value);
       if (hwRes.status === 'fulfilled') setHomework(hwRes.value);
       if (ttRes.status === 'fulfilled') setTimetable(ttRes.value);
@@ -159,6 +171,8 @@ export default function ResidentEducationPage({ initialTab = 'parent' }: { initi
         }
       />
       {notice ? <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner> : null}
+      <LoadProblemsBanner problems={problems} onRetry={() => void load()} />
+      <LoadProblemsBanner problems={childProblems} onRetry={() => void load()} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Linked Children" value={children.length} />

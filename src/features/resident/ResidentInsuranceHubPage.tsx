@@ -3,6 +3,8 @@ import { createPortalModulesApi, type PortalRecord } from '@manacommunityapp/api
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, NotificationBanner, PageHeader, Spinner, StatCard } from '@manacommunityapp/ui-kit';
 import { api } from '../../lib/api';
 import { unavailableReason } from '../../lib/availability';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from '../../lib/loadProblems';
+import { LoadProblemsBanner } from '../../components/LoadProblemsBanner';
 
 const ext = createPortalModulesApi(api);
 type InsTab = 'catalogue' | 'policies' | 'claims-group' | 'consents';
@@ -43,6 +45,7 @@ export default function ResidentInsuranceHubPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const [catalogue, setCatalogue] = useState<PortalRecord[]>([]);
   const [policies, setPolicies] = useState<PortalRecord[]>([]);
@@ -110,8 +113,10 @@ export default function ResidentInsuranceHubPage() {
       if (allFailed) {
         const firstErr = (res[0] as PromiseRejectedResult).reason;
         setDisabledError(unavailableReason(firstErr, 'Insurance'));
+        setProblems(NO_PROBLEMS);
       } else {
         setDisabledError(null);
+        setProblems(findLoadProblems(['catalogue', 'policies', 'claims assistance', 'group enquiries', 'consents'], res));
       }
     } finally {
       setLoading(false);
@@ -154,6 +159,7 @@ export default function ResidentInsuranceHubPage() {
       />
 
       {notice && <NotificationBanner variant={notice.variant} onDismiss={() => setNotice(null)}>{notice.text}</NotificationBanner>}
+      {!disabledError ? <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} /> : null}
 
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard label="Catalogue Plans" value={disabledError ? '—' : catalogue.length} />

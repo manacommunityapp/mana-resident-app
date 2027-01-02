@@ -23,6 +23,8 @@ import {
   type SportsTrainerSlot,
 } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 import { liveStreams, type LiveStreamSummary } from './lib/liveStreams';
 import LiveStreamViewer from './LiveStreamViewer';
 
@@ -161,6 +163,7 @@ export default function ResidentSportsPage({
   const [loading, setLoading] = useState(true);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [rankingsLoading, setRankingsLoading] = useState(false);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
   const [errors, setErrors] = useState<Partial<Record<SportsTab, string>>>({});
@@ -234,6 +237,12 @@ export default function ResidentSportsPage({
     else nextErrors.live = lRes.reason instanceof Error ? lRes.reason.message : 'Could not load live streams.';
     if (pRes.status === 'fulfilled') setProfile(pRes.value ?? null);
     else nextErrors.profile = pRes.reason instanceof Error ? pRes.reason.message : 'Could not load player profile.';
+    setProblems(
+      findLoadProblems(
+        ['open tournaments', 'court passes', 'fan leaderboard'],
+        [otRes, csRes, flRes],
+      ),
+    );
 
     setErrors(nextErrors);
     setLoading(false);
@@ -333,6 +342,8 @@ export default function ResidentSportsPage({
           {notice.text}
         </NotificationBanner>
       ) : null}
+
+      <LoadProblemsBanner problems={problems} onRetry={() => void loadAll()} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Tournaments" value={loading ? '…' : String(tournaments.length)} />

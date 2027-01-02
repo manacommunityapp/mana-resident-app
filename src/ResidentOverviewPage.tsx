@@ -21,6 +21,8 @@ import {
   type ResidentFacilityBooking,
 } from '@manacommunityapp/api-sdk';
 import { api } from './lib/api';
+import { findLoadProblems, NO_PROBLEMS, type LoadProblems } from './lib/loadProblems';
+import { LoadProblemsBanner } from './components/LoadProblemsBanner';
 import { totalOwed, type Bill } from './lib/dues';
 
 const eventsApi = createCommunityEventsApi(api);
@@ -96,6 +98,7 @@ export default function ResidentOverviewPage({
   const [loading, setLoading] = useState(true);
   const [visitorBusyId, setVisitorBusyId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<{ variant: 'success' | 'error'; text: string } | null>(null);
+  const [problems, setProblems] = useState<LoadProblems>(NO_PROBLEMS);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -149,6 +152,12 @@ export default function ResidentOverviewPage({
     setMyVisitors(visitorsResult.status === 'fulfilled' && Array.isArray(visitorsResult.value) ? visitorsResult.value : []);
     setDuesOwed(billsResult.status === 'fulfilled' && Array.isArray(billsResult.value) ? totalOwed(billsResult.value) : null);
 
+    setProblems(
+      findLoadProblems(
+        ['bookings', 'pending visitors', 'my visitors', 'dues'],
+        [bookingResult, pendingResult, visitorsResult, billsResult],
+      ),
+    );
     setLoading(false);
   }, [canViewEvents, canViewFacilities, canViewBookings]);
 
@@ -185,6 +194,7 @@ export default function ResidentOverviewPage({
 
   return (
     <div className="space-y-3">
+      <LoadProblemsBanner problems={problems} onRetry={() => void refresh()} />
       {/* Compact Hero Welcome Card */}
       <section className="flex flex-col justify-between gap-3 rounded-lg border border-[#C3C6D7] bg-[#FAF8FF] px-3.5 py-2.5 shadow-[0_1px_2px_0_rgba(15,23,42,0.04)] md:flex-row md:items-center">
         <div className="min-w-0 space-y-1">
