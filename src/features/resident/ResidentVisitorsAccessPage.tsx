@@ -195,16 +195,16 @@ export default function ResidentVisitorsAccessPage({
               <CardHeader><CardTitle>Waiting at Gate ({pendingVisitors.length})</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 {pendingVisitors.map((v, idx) => {
-                  const id = String(v.id ?? idx);
+                  const id = v.id != null ? String(v.id) : null;
                   return (
-                    <div key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+                    <div key={id ?? `pv-${idx}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
                       <div>
                         <p className="font-semibold">{textOf(v, 'name', 'visitorName')}</p>
                         <p className="text-xs text-slate-500">{textOf(v, 'phone', 'purpose')}</p>
                       </div>
                       <div className="flex gap-2">
-                        <Button size="sm" disabled={busy} onClick={() => void runAction('Visitor approved.', () => ext.approveVisitor(id))}>Approve</Button>
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Visitor rejected.', () => ext.rejectVisitor(id))}>Reject</Button>
+                        <Button size="sm" disabled={busy || !id} onClick={() => id && void runAction('Visitor approved.', () => ext.approveVisitor(id))}>Approve</Button>
+                        <Button size="sm" variant="outline" disabled={busy || !id} onClick={() => id && void runAction('Visitor rejected.', () => ext.rejectVisitor(id))}>Reject</Button>
                       </div>
                     </div>
                   );
@@ -249,11 +249,11 @@ export default function ResidentVisitorsAccessPage({
           </Card>
           <div className="grid gap-3 md:grid-cols-2">
             {whitelist.length === 0 ? <EmptyState title="Whitelist is empty" description="Frequent family & staff guests added here bypass approval friction." /> : whitelist.map((w, idx) => {
-              const id = String(w.id ?? idx);
+              const id = w.id != null ? String(w.id) : null;
               return (
-                <Card key={id}><CardContent className="flex items-center justify-between p-4">
+                <Card key={id ?? `wl-${idx}`}><CardContent className="flex items-center justify-between p-4">
                   <div><p className="font-semibold">{textOf(w, 'name')}</p><p className="text-xs text-slate-500">{textOf(w, 'phone')}</p></div>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Removed from whitelist.', () => ext.deleteWhitelist(id))}>Remove</Button>
+                  <Button size="sm" variant="outline" disabled={busy || !id} onClick={() => id && void runAction('Removed from whitelist.', () => ext.deleteWhitelist(id))}>Remove</Button>
                 </CardContent></Card>
               );
             })}
@@ -295,7 +295,7 @@ export default function ResidentVisitorsAccessPage({
               {visitorPasses.map((vp, idx) => (
                 <div key={String(vp.id ?? idx)} className="flex items-center justify-between rounded-lg border p-2.5 text-sm">
                   <span>{textOf(vp, 'plateNumber', 'vehicleNumber')}</span>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Pass revoked.', () => ext.deleteVisitorVehiclePass(String(vp.id ?? idx)))}>Revoke</Button>
+                  <Button size="sm" variant="outline" disabled={busy || vp.id == null} onClick={() => vp.id != null && void runAction('Pass revoked.', () => ext.deleteVisitorVehiclePass(String(vp.id)))}>Revoke</Button>
                 </div>
               ))}
               {vehicleHistory.slice(0, 5).map((vh, idx) => (
@@ -316,16 +316,17 @@ export default function ResidentVisitorsAccessPage({
             {exitRequests.length === 0 ? (
               <EmptyState title="No pending child exit requests" description="Live gate requests to approve child accompaniment will show up here." />
             ) : exitRequests.map((req, idx) => {
-              const id = String(req.id ?? req.requestId ?? idx);
+              const rawId = req.id ?? req.requestId;
+              const id = rawId != null ? String(rawId) : null;
               return (
-                <div key={id} className="flex items-center justify-between rounded-lg border p-3">
+                <div key={id ?? `exit-${idx}`} className="flex items-center justify-between rounded-lg border p-3">
                   <div>
                     <p className="font-semibold">{textOf(req, 'childName', 'studentName')}</p>
                     <p className="text-xs text-slate-500">Escort: {textOf(req, 'escortName', 'guardName')} · Gate: {textOf(req, 'gateName')}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" disabled={busy} onClick={() => void runAction('Child exit approved.', () => ext.respondChildExit(id, { approved: true }))}>Approve</Button>
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Child exit denied.', () => ext.respondChildExit(id, { approved: false }))}>Deny</Button>
+                    <Button size="sm" disabled={busy || !id} onClick={() => id && void runAction('Child exit approved.', () => ext.respondChildExit(id, { approved: true }))}>Approve</Button>
+                    <Button size="sm" variant="outline" disabled={busy || !id} onClick={() => id && void runAction('Child exit denied.', () => ext.respondChildExit(id, { approved: false }))}>Deny</Button>
                   </div>
                 </div>
               );
@@ -340,13 +341,13 @@ export default function ResidentVisitorsAccessPage({
             <CardHeader><CardTitle>Amenity Access Guest Invites</CardTitle></CardHeader>
             <CardContent className="space-y-2">
               {amenityInvites.length === 0 ? <EmptyState title="No amenity invites" description="Shared clubhouse & guest amenity invitations appear here." /> : amenityInvites.map((inv, idx) => {
-                const id = String(inv.id ?? idx);
+                const id = inv.id != null ? String(inv.id) : null;
                 return (
-                  <div key={id} className="flex items-center justify-between rounded-lg border p-3 text-sm">
+                  <div key={id ?? `inv-${idx}`} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                     <div><p className="font-medium">{textOf(inv, 'amenityName', 'facilityName')}</p><p className="text-xs text-slate-500">{textOf(inv, 'invitedBy', 'scheduledDate')}</p></div>
                     <div className="flex gap-2">
-                      <Button size="sm" disabled={busy} onClick={() => void runAction('Invite accepted.', () => ext.respondAmenityInvite(id, { accept: true }))}>Accept</Button>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Invite declined.', () => ext.respondAmenityInvite(id, { accept: false }))}>Decline</Button>
+                      <Button size="sm" disabled={busy || !id} onClick={() => id && void runAction('Invite accepted.', () => ext.respondAmenityInvite(id, { accept: true }))}>Accept</Button>
+                      <Button size="sm" variant="outline" disabled={busy || !id} onClick={() => id && void runAction('Invite declined.', () => ext.respondAmenityInvite(id, { accept: false }))}>Decline</Button>
                     </div>
                   </div>
                 );

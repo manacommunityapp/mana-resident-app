@@ -45,15 +45,25 @@ function PayDialog({ bill, wallet, onClose, onPaid }: { bill: Bill; wallet: numb
   });
 
   const online = () => run(async (value) => {
-    const start = await api.post<PaymentStart>(`${BASE}/pay/${bill.id}`, { amount: value });
+    const start = await api.post<PaymentStart & { gateway?: string | null; paymentSessionId?: string | null }>(`${BASE}/pay/${bill.id}`, { amount: value });
     if (!canPayOnline(start)) throw new Error('Online payment is not set up for your community yet. Pay from your wallet or at the society office.');
+    const gateway = start.gateway?.toUpperCase() === 'CASHFREE' ? 'CASHFREE' : 'RAZORPAY';
     const paid = await openHostedCheckout({
-      gateway: 'RAZORPAY', gatewayOrderId: start.orderId, gatewayKeyId: start.key, grossAmount: start.amount ?? value, currency: start.currency || 'INR',
+      gateway,
+      gatewayOrderId: start.orderId,
+      gatewayKeyId: start.key,
+      paymentSessionId: start.paymentSessionId ?? undefined,
+      grossAmount: start.amount ?? value,
+      currency: start.currency || 'INR',
     } as UnifiedPaymentOrder);
+    if (gateway === 'CASHFREE') {
+      onPaid({ variant: 'info', text: 'Checkout closed. Refresh your dues to confirm the latest payment status.' });
+      return;
+    }
     if (!paid) throw new Error('The payment was not finished. Nothing was charged to this bill.');
     try {
       const result = await api.post<{ receiptNumber?: string }>(`${BASE}/verify`, {
-        billId: bill.id, orderId: paid.razorpayOrderId, paymentId: paid.razorpayPaymentId, signature: paid.razorpaySignature, method: 'RAZORPAY', amount: start.amount ?? value,
+        billId: bill.id, orderId: paid.razorpayOrderId, paymentId: paid.razorpayPaymentId, signature: paid.razorpaySignature, method: gateway, amount: start.amount ?? value,
       });
       onPaid({ variant: 'success', text: `${money.format(start.amount ?? value)} was paid.${result.receiptNumber ? ` Receipt ${result.receiptNumber}.` : ''}` });
     } catch (cause) {

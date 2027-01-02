@@ -314,7 +314,7 @@ export default function ResidentInsuranceHubPage() {
             {activeConsents.length === 0 ? <EmptyState title="No active insurer consents" description="Data sharing consents granted to partner insurers appear here." /> : activeConsents.map((con, idx) => (
               <Card key={String(con.id ?? idx)}><CardContent className="flex items-center justify-between p-4 text-sm">
                 <div><p className="font-semibold">{CONSENT_NAMES[String(con.purpose)] ?? textOf(con, 'purpose')}</p><p className="text-xs text-slate-500">Given on {textOf(con, 'createdAt').slice(0, 10)}</p></div>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Consent withdrawn.', () => ext.withdrawInsuranceConsent(String(con.id ?? idx)))}>Withdraw</Button>
+                <Button size="sm" variant="outline" disabled={busy || con.id == null} onClick={() => con.id != null && void runAction('Consent withdrawn.', () => ext.withdrawInsuranceConsent(String(con.id)))}>Withdraw</Button>
               </CardContent></Card>
             ))}
           </div>

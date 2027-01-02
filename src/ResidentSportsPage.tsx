@@ -176,10 +176,13 @@ export default function ResidentSportsPage({
   };
 
   const loadRankings = useCallback(async (sportId: number) => {
+    if (!communityId) {
+      setRankings([]);
+      return;
+    }
     setRankingsLoading(true);
     try {
-      const cid = communityId ?? 1;
-      const res = await api.get<unknown>(`/sports/rankings?sportId=${sportId}&communityId=${cid}&season=CURRENT`);
+      const res = await api.get<unknown>(`/sports/rankings?sportId=${sportId}&communityId=${communityId}&season=CURRENT`);
       setRankings(asArray(res));
       setErrors((prev) => ({ ...prev, rankings: undefined }));
     } catch (cause) {
@@ -196,7 +199,6 @@ export default function ResidentSportsPage({
   const loadAll = useCallback(async () => {
     setLoading(true);
     const nextErrors: Partial<Record<SportsTab, string>> = {};
-    const cid = communityId ?? 1;
     const [tRes, otRes, csRes, sRes, trRes, fmRes, flRes, chRes, rkRes, lRes, pRes] = await Promise.allSettled([
       sportsApi.getCommunityTournaments(),
       portalExtApi.listOpenTournaments(),
@@ -206,7 +208,9 @@ export default function ResidentSportsPage({
       api.get<unknown>('/sports/fan-picks/matches?filter=ALL&sport=ALL'),
       api.get<unknown>(`/sports/fan-picks/leaderboard${communityId ? `?communityId=${communityId}` : ''}`),
       api.get<unknown>('/sports/challenges'),
-      api.get<unknown>(`/sports/rankings?sportId=${rankingSportId}&communityId=${cid}&season=CURRENT`),
+      communityId
+        ? api.get<unknown>(`/sports/rankings?sportId=${rankingSportId}&communityId=${communityId}&season=CURRENT`)
+        : Promise.resolve([]),
       liveStreams.liveNow('match'),
       sportsApi.getMyPlayerProfile(),
     ]);

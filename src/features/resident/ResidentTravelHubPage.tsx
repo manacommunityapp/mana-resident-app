@@ -174,7 +174,7 @@ export default function ResidentTravelHubPage({
                   <p className="font-semibold">{textOf(r, 'fromLocation', 'origin')} to {textOf(r, 'toLocation', 'destination')}</p>
                   <p className="text-xs text-slate-500">{r.departureTime ? `${new Date(String(r.departureTime)).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} · ` : ''}Seats: {textOf(r, 'availableSeats', 'seats')} · Driver: {textOf(r, 'driverName')}</p>
                 </div>
-                <Button size="sm" disabled={busy} onClick={() => void runAction('Carpool seat booked.', () => ext.bookCommuteRide(String(r.id ?? idx), { seatsBooked: 1 }))}>Book Seat</Button>
+                <Button size="sm" disabled={busy || r.id == null} onClick={() => r.id != null && void runAction('Carpool seat booked.', () => ext.bookCommuteRide(String(r.id), { seatsBooked: 1 }))}>Book Seat</Button>
               </CardContent></Card>
             ))}
           </div>
@@ -244,7 +244,7 @@ export default function ResidentTravelHubPage({
                   <p className="font-semibold">{textOf(t, 'title', 'destination')}</p>
                   <p className="text-xs text-slate-500">INR {textOf(t, 'price', 'fare')} · {textOf(t, 'departureDate', 'startDate')}</p>
                 </div>
-                <Button size="sm" disabled={busy} onClick={() => void runAction('Trip seat booked.', () => ext.bookTrip(String(t.id ?? idx), { passengers: [{ type: 'SELF' }] }))}>Book Trip</Button>
+                <Button size="sm" disabled={busy || t.id == null} onClick={() => t.id != null && void runAction('Trip seat booked.', () => ext.bookTrip(String(t.id), { passengers: [{ type: 'SELF' }] }))}>Book Trip</Button>
               </CardContent></Card>
             ))}
           </div>

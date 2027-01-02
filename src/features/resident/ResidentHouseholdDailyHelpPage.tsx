@@ -109,7 +109,7 @@ export default function ResidentHouseholdDailyHelpPage({ initialTab = 'unit-vehi
             {vehicles.length === 0 ? <EmptyState title="No vehicles registered" description="Add family cars or two-wheelers for ANPR gate access." /> : vehicles.map((v, idx) => (
               <Card key={String(v.id ?? idx)}><CardContent className="flex items-center justify-between p-4 text-sm">
                 <div><p className="font-semibold">{textOf(v, 'plateNumber', 'vehicleNumber')}</p><p className="text-xs text-slate-500">{textOf(v, 'vehicleType', 'make')}</p></div>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Vehicle removed.', () => ext.deleteHouseholdVehicle(String(v.id ?? idx)))}>Remove</Button>
+                <Button size="sm" variant="outline" disabled={busy || v.id == null} onClick={() => v.id != null && void runAction('Vehicle removed.', () => ext.deleteHouseholdVehicle(String(v.id)))}>Remove</Button>
               </CardContent></Card>
             ))}
           </div>

@@ -221,7 +221,7 @@ export default function ResidentCommunityExtPage({
               <Card key={String(p.id ?? idx)}><CardContent className="space-y-2 p-4">
                 <div className="flex items-center justify-between">
                   <p className="font-semibold">{textOf(p, 'title')}</p>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Liked post.', () => ext.likeForumPost(String(p.id ?? idx)))}>
+                  <Button size="sm" variant="outline" disabled={busy || p.id == null} onClick={() => p.id != null && void runAction('Liked post.', () => ext.likeForumPost(String(p.id)))}>
                     Like ({textOf(p, 'likesCount', 'likeCount')})
                   </Button>
                 </div>
@@ -240,7 +240,7 @@ export default function ResidentCommunityExtPage({
               {pollsError ? <EmptyState title="Polls unavailable" description={pollsError} /> : polls.length === 0 ? <EmptyState title="No active polls" description="Open resident votes show here." /> : polls.map((poll, idx) => (
                 <div key={String(poll.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                   <div><p className="font-semibold">{textOf(poll, 'question', 'title')}</p><p className="text-xs text-slate-500">Status: {textOf(poll, 'status')}</p></div>
-                  <Button size="sm" disabled={busy} onClick={() => void runAction('Vote recorded.', () => ext.votePoll(String(poll.id ?? idx), { optionIndex: 0 }))}>Vote Option 1</Button>
+                  <Button size="sm" disabled={busy || poll.id == null} onClick={() => poll.id != null && void runAction('Vote recorded.', () => ext.votePoll(String(poll.id), { optionIndex: 0 }))}>Vote Option 1</Button>
                 </div>
               ))}
             </CardContent>

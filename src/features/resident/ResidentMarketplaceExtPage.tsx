@@ -246,7 +246,7 @@ export default function ResidentMarketplaceExtPage({
                     <p className="font-semibold">{textOf(deal, 'title', 'productName')}</p>
                     <p className="text-xs text-slate-500">Deal price: INR {textOf(deal, 'dealPrice', 'price')} · MOQ {textOf(deal, 'targetQuantity', 'minParticipants')}</p>
                   </div>
-                  <Button size="sm" disabled={busy} onClick={() => void runAction('Joined group buy deal.', () => ext.joinGroupBuyingDeal(String(deal.id ?? idx), { quantity: 1 }))}>Join</Button>
+                  <Button size="sm" disabled={busy || deal.id == null} onClick={() => deal.id != null && void runAction('Joined group buy deal.', () => ext.joinGroupBuyingDeal(String(deal.id), { quantity: 1 }))}>Join</Button>
                 </CardContent>
               </Card>
             ))}
@@ -270,7 +270,7 @@ export default function ResidentMarketplaceExtPage({
                 {demand.map((row, idx) => (
                   <div key={String(row.id ?? idx)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                     <span>{textOf(row, 'title', 'itemName')}</span>
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void runAction('Upvoted demand request.', () => ext.upvoteGroupBuyingDemand(String(row.id ?? idx)))}>
+                    <Button size="sm" variant="outline" disabled={busy || row.id == null} onClick={() => row.id != null && void runAction('Upvoted demand request.', () => ext.upvoteGroupBuyingDemand(String(row.id)))}>
                       Upvote ({textOf(row, 'upvotes', 'voteCount')})
                     </Button>
                   </div>
@@ -287,9 +287,10 @@ export default function ResidentMarketplaceExtPage({
         ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {auctions.length === 0 ? <EmptyState title="No active auctions" description="Live community item auctions will show up here." /> : auctions.map((auc, idx) => {
-            const id = String(auc.id ?? idx);
+            const rawId = auc.id != null ? String(auc.id) : null;
+            const key = rawId ?? `auc-${idx}`;
             return (
-              <Card key={id}>
+              <Card key={key}>
                 <CardContent className="space-y-3 p-4">
                   <div className="flex items-center justify-between">
                     <p className="font-semibold">{textOf(auc, 'title', 'itemName')}</p>
@@ -297,8 +298,8 @@ export default function ResidentMarketplaceExtPage({
                   </div>
                   <p className="text-sm text-slate-600">Current bid: INR {textOf(auc, 'currentBid', 'startingPrice')}</p>
                   <div className="flex gap-2">
-                    <Input type="number" placeholder="Bid INR" value={bidAmount[id] ?? ''} onChange={(e) => setBidAmount((prev) => ({ ...prev, [id]: e.target.value }))} />
-                    <Button size="sm" disabled={busy || !bidAmount[id]} onClick={() => void runAction('Bid submitted.', () => ext.placeAuctionBid(id, { amount: Number(bidAmount[id]) }))}>Place Bid</Button>
+                    <Input type="number" placeholder="Bid INR" value={bidAmount[key] ?? ''} onChange={(e) => setBidAmount((prev) => ({ ...prev, [key]: e.target.value }))} />
+                    <Button size="sm" disabled={busy || !rawId || !bidAmount[key]} onClick={() => rawId && void runAction('Bid submitted.', () => ext.placeAuctionBid(rawId, { amount: Number(bidAmount[key]) }))}>Place Bid</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -318,8 +319,9 @@ export default function ResidentMarketplaceExtPage({
                     <p className="font-semibold">{textOf(ev, 'title', 'name')}</p>
                     <p className="text-xs text-slate-500">{textOf(ev, 'eventDate', 'venue')}</p>
                   </div>
-                  <Button size="sm" variant="outline" onClick={async () => {
-                    const rows = await ext.listBazaarStalls(String(ev.id ?? idx));
+                  <Button size="sm" variant="outline" disabled={ev.id == null} onClick={async () => {
+                    if (ev.id == null) return;
+                    const rows = await ext.listBazaarStalls(String(ev.id));
                     setStalls(rows);
                   }}>View Stalls</Button>
                 </CardContent>
