@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@manacommunityapp/api-sdk':
-        specifier: ^0.1.25
-        version: 0.1.25(react@19.3.1)
+        specifier: ^0.1.27
+        version: 0.1.27(react@19.3.1)
       '@manacommunityapp/auth-sdk':
         specifier: ^0.1.7
         version: 0.1.7(react@19.3.1)
@@ -18,8 +18,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2(@tailwindcss/vite@4.3.5(vite@8.4.5(jiti@2.7.0)))(@vitejs/plugin-react@6.3.1(vite@8.4.5(jiti@2.7.0)))(vite@8.4.5(jiti@2.7.0))
       '@manacommunityapp/types':
-        specifier: ^0.1.8
-        version: 0.1.8
+        specifier: ^0.1.10
+        version: 0.1.10
       '@manacommunityapp/ui-kit':
         specifier: ^0.1.22
         version: 0.1.22(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -73,8 +73,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@manacommunityapp/api-sdk@0.1.25':
-    resolution: {integrity: sha512-T4TGW5+Dsc8K4ZVbFio7QAtKxmU6VsRDDkzrljCuABDUmEllIa7pHoSweDSamkuVdfVheLcHxY2cnBAkembYVw==, tarball: https://npm.pkg.github.com/download/@manacommunityapp/api-sdk/0.1.25/e028f4c6c30ad7b8394ffff85c632fac432897af}
+  '@manacommunityapp/api-sdk@0.1.27':
+    resolution: {integrity: sha512-9K05lmnKNQT8LU/bvZycevejLKdpIPGAZrZ96B6wuk5KNE5nAw6tZZFT4UWUUqkctHuAuQ3YedCDiRKkXKfNdA==, tarball: https://npm.pkg.github.com/download/@manacommunityapp/api-sdk/0.1.27/a760d9067aa6538d4638c9b9b836f0f88cf2e67a}
 
   '@manacommunityapp/auth-sdk@0.1.7':
     resolution: {integrity: sha512-wKc1ilISNUvuqa4MET1s1gBiRC9H/30UyZSKAKLqRA5dkT9u6YQU8JZj+7m1pQb/5adILQcYiykBMvmtfBVdQg==, tarball: https://npm.pkg.github.com/download/@manacommunityapp/auth-sdk/0.1.7/8d7f6c03a7bbcf4d49d0b9964e72d2549eedfa26}
@@ -92,8 +92,8 @@ packages:
   '@manacommunityapp/types@0.1.2':
     resolution: {integrity: sha512-d3kHgHs1xU8aBCX/mpL0RTWrZe1ds7X2lh//Vs+HanUXNoYHVpZNO58mqXsDiduDEiYic32PB5B2esbalpVqDQ==, tarball: https://npm.pkg.github.com/download/@manacommunityapp/types/0.1.2/51c36786765d0553b0ede8286935a757aed815fc}
 
-  '@manacommunityapp/types@0.1.8':
-    resolution: {integrity: sha512-n+dExUApaupiWMH5gmH1SCMl5yqiZaj7KWu8YaLAqBK6Kbe08BACMdapC152lqgu7bXQrr5kIgdL1Hwo00frog==, tarball: https://npm.pkg.github.com/download/@manacommunityapp/types/0.1.8/00921a4a871dd8b0a90b251487a277a3b66e844e}
+  '@manacommunityapp/types@0.1.10':
+    resolution: {integrity: sha512-YH8Xj7ZWJdLFb+dwgfZUe91CQ3FtdAvtZEQVkjoct3j4aQV3ZgUNbAhRtvINEuyCnfNgf7M2jTtCKrkxOA/7lw==, tarball: https://npm.pkg.github.com/download/@manacommunityapp/types/0.1.10/d7f33359c38247feb438218a9ab181a7d681c83f}
 
   '@manacommunityapp/ui-kit@0.1.22':
     resolution: {integrity: sha512-rWAwko3QereGaJuz6QueM+QaQ0Fh+j3TPTKt1Z8u7WzK3wGAw6cTToX4Md4xau/5VfF2TqmYBKvxFGwd6xC6sg==, tarball: https://npm.pkg.github.com/download/@manacommunityapp/ui-kit/0.1.22/5f33728361f919f8b8904b0b51576ba7192d5acb}
@@ -579,16 +579,16 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@manacommunityapp/api-sdk@0.1.25(react@19.3.1)':
+  '@manacommunityapp/api-sdk@0.1.27(react@19.3.1)':
     dependencies:
       '@manacommunityapp/auth-sdk': 0.1.7(react@19.3.1)
-      '@manacommunityapp/types': 0.1.8
+      '@manacommunityapp/types': 0.1.10
     transitivePeerDependencies:
       - react
 
   '@manacommunityapp/auth-sdk@0.1.7(react@19.3.1)':
     dependencies:
-      '@manacommunityapp/types': 0.1.8
+      '@manacommunityapp/types': 0.1.10
       react: 19.3.1
 
   '@manacommunityapp/config@0.1.2(@tailwindcss/vite@4.3.5(vite@8.4.5(jiti@2.7.0)))(@vitejs/plugin-react@6.3.1(vite@8.4.5(jiti@2.7.0)))(vite@8.4.5(jiti@2.7.0))':
@@ -601,7 +601,7 @@ snapshots:
 
   '@manacommunityapp/types@0.1.2': {}
 
-  '@manacommunityapp/types@0.1.8': {}
+  '@manacommunityapp/types@0.1.10': {}
 
   '@manacommunityapp/ui-kit@0.1.22(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
