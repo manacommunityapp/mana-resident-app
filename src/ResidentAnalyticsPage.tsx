@@ -12,8 +12,23 @@ import { api } from './lib/api';
 const analyticsApi = createAnalyticsHubApi(api);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Resident portal only surfaces personal-scoped analytics; unextracted personal finance pages stay unlinked. */
-function resolveResidentAnalyticsLink(): string | null {
+/** Maps Analytics Hub links onto extracted personal/resident routes in mana-resident-app. */
+function resolveResidentAnalyticsLink(link: string | null): string | null {
+  if (!link) return null;
+  const path = link.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
+  if (path === '/bookings' || path === '/facility-bookings' || path.startsWith('/resource-booking')) return '/bookings';
+  if (path === '/events' || path.startsWith('/events/')) return '/events';
+  if (path === '/facilities' || path.startsWith('/facilities/')) return '/facilities';
+  if (path === '/helpdesk' || path.startsWith('/helpdesk/') || path === '/complaints') return '/helpdesk';
+  if (path === '/marketplace' || path.startsWith('/marketplace/') || path === '/orders') return '/marketplace';
+  if (path === '/fresh' || path === '/food') return '/fresh';
+  if (path === '/deals' || path.startsWith('/deals/') || path === '/group-buying') return '/deals';
+  if (path === '/visitors') return '/visitors';
+  if (path === '/health' || path === '/wellness') return '/health';
+  if (path === '/workforce') return '/workforce';
+  if (path === '/society-dues' || path === '/finance' || path === '/finance/maintenance') return '/society-dues';
+  if (path === '/my-money' || path === '/payments') return '/personal-finance';
+  if (path === '/attendance' || path === '/exams' || path === '/admissions' || path === '/academy') return '/activities';
   return null;
 }
 
@@ -83,6 +98,10 @@ export default function ResidentAnalyticsPage() {
         emptyMessage="No personal analytics are enabled for this community."
         onRetry={() => void loadModules()}
         onOpenModule={(key) => navigate(`/analytics/${encodeURIComponent(key)}`)}
+        onOpenPage={(key, nextPage) => {
+          const query = search.toString();
+          navigate({ pathname: `/analytics/${key}/${nextPage}`, search: query ? `?${query}` : '' });
+        }}
       />
     );
   }
@@ -135,6 +154,7 @@ export default function ResidentAnalyticsPage() {
     <AnalyticsReportPageView
       module={activeModule}
       page={activePage}
+      modules={modules}
       from={from}
       to={to}
       maxDate={isoLocalDate(new Date())}
@@ -143,6 +163,7 @@ export default function ResidentAnalyticsPage() {
       fetching={reportLoading}
       error={reportError}
       onBack={() => navigate('/analytics')}
+      onSelectModule={(nextModule) => navigate(`/analytics/${encodeURIComponent(nextModule)}`)}
       onSelectPage={(nextPage) => {
         const query = search.toString();
         navigate({ pathname: `/analytics/${activeModule.key}/${nextPage}`, search: query ? `?${query}` : '' });

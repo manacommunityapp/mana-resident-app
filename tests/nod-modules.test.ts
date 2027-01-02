@@ -34,6 +34,7 @@ const PORTAL_ROUTES = [
   "/ai-chat",
   "/analytics",
   "/bookings",
+  "/calendar",
   "/community-hub",
   "/cpn",
   "/deals",

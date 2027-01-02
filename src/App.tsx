@@ -29,6 +29,8 @@ import PublicExplorePortal, { isPublicExplorePath } from './PublicExplorePortal'
 import ResidentAnalyticsPage from './ResidentAnalyticsPage';
 import ResidentWorkforcePage from './ResidentWorkforcePage';
 import ResidentSocialPage from './ResidentSocialPage';
+import ResidentChatPage from './ResidentChatPage';
+import ResidentCalendarPage from './ResidentCalendarPage';
 import ResidentNoticesPage from './ResidentNoticesPage';
 import ResidentDuesPage from './ResidentDuesPage';
 import ResidentFreshPage from './ResidentFreshPage';
@@ -167,6 +169,10 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
               ? 'helpdesk'
               : location.pathname === '/social'
                 ? 'social'
+              : location.pathname === '/chat' || location.pathname.startsWith('/chat/')
+                ? 'chat'
+              : location.pathname === '/calendar' || location.pathname.startsWith('/calendar/')
+                ? 'calendar'
               : location.pathname === '/notices'
                 ? 'notices'
               : location.pathname === '/fresh'
@@ -256,11 +262,17 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
   const canBook = canViewBookings && (platformAdmin || (user.permissions?.some((permission) => ['Book Amenity', 'View Resource Booking', 'View Amenities'].includes(permission)) ?? false));
   const canViewHelpdesk = featureAllowed(user, ['HELPDESK', 'HELPDESK_MGMT'], ['View Tickets']);
   const canCreateTicket = canViewHelpdesk && (platformAdmin || (user.permissions?.includes('Create Ticket') ?? false));
+  const canManageEvents = platformAdmin || hasAnyRole(user.role, user.roles, ['ADMIN', 'COMMUNITY_ADMIN', 'EVENT_ADMIN', 'EVENTS_ADMIN'])
+    || (user.permissions?.some((permission) => ['Create Event', 'Create/Edit Event Schedule', 'Manage Event Dashboard'].includes(permission)) ?? false);
+  const canManageSports = platformAdmin || hasAnyRole(user.role, user.roles, ['ADMIN', 'COMMUNITY_ADMIN', 'SPORTS_ADMIN'])
+    || (user.permissions?.includes('Create/Edit Sports Main') ?? false);
 
   const navGroups = [
     { id: 'workspace', title: 'Workspace', items: [{ id: 'overview', label: 'Overview', href: '/' }] },
     { id: 'community', title: 'Community', items: [
       { id: 'social', label: 'Social & Chat', href: '/social' },
+      { id: 'chat', label: 'Messages & Chat', href: '/chat' },
+      { id: 'calendar', label: 'Calendar & Schedule', href: '/calendar' },
       { id: 'community-hub', label: 'Forums, Polls & Services', href: '/community-hub' },
       { id: 'visitors-access', label: 'Visitors & Gate Passes', href: '/visitors' },
       { id: 'move-group-invites', label: 'Move-In & Group Invites', href: '/move-requests' },
@@ -331,7 +343,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
             name={user.fullName || user.email || String(user.userId)}
             email={user.email}
             roleLabel={user.role || 'Resident'}
-            contextLabel={unitLabel ? `${communityLabel} Â· ${unitLabel}` : communityLabel}
+            contextLabel={unitLabel ? `${communityLabel} · ${unitLabel}` : communityLabel}
             onNavigate={(href) => navigate(href)}
             onLogout={onLogout}
             busy={busy}
@@ -369,6 +381,9 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
         <Route path="/bazaar" element={<ResidentMarketplaceExtPage initialTab="bazaar" canViewMarketplace={canViewMarketplace} />} />
         <Route path="/" element={<ResidentOverviewPage name={user.fullName || ''} community={user.communityName || '#' + user.communityId} unitLabel={unitLabel || undefined} canViewEvents={canViewEvents} canViewFacilities={canViewFacilities} canViewBookings={canViewBookings} />} />
         <Route path="/social" element={<ResidentSocialPage />} />
+        <Route path="/chat" element={<ResidentChatPage userId={Number(user.userId)} communityId={user.communityId} />} />
+        <Route path="/chat/:id" element={<ResidentChatPage userId={Number(user.userId)} communityId={user.communityId} />} />
+        <Route path="/calendar" element={<ResidentCalendarPage canManageEvents={canManageEvents} canManageSports={canManageSports} />} />
         <Route path="/notices" element={<ResidentNoticesPage />} />
         <Route path="/deals" element={<ResidentDealsPage initialTab="offers" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
         <Route path="/offers" element={<ResidentDealsPage initialTab="offers" onTabChange={(next: DealsTab) => navigate(next === 'offers' ? '/deals' : `/deals/${next}`)} />} />
@@ -597,7 +612,7 @@ export default function App() {
           </select>
         </label>
         {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-        <Button type="submit" disabled={busy}>{busy ? 'Openingâ€¦' : 'Open community'}</Button>
+        <Button type="submit" disabled={busy}>{busy ? 'Opening…' : 'Open community'}</Button>
       </form>
     </CardContent></Card></main>;
   }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { createHubApi } from '@manacommunityapp/api-sdk';
-import type { ChatConversationSummary, ChatMessageSummary, SocialGroupSummary, SocialPostSummary } from '@manacommunityapp/types';
+import type { ChatContactSummary, ChatConversationSummary, ChatMessageSummary, SocialGroupSummary, SocialPostSummary } from '@manacommunityapp/types';
 import { Badge, Button, Card, CardContent, EmptyState, Input, NotificationBanner, PageHeader, Spinner, Textarea } from '@manacommunityapp/ui-kit';
 import { api } from './lib/api';
 
@@ -8,10 +9,13 @@ const hubApi = createHubApi(api);
 type SocialTab = 'community' | 'inter-community' | 'groups' | 'chat';
 
 export default function ResidentSocialPage() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState<SocialTab>('community');
   const [posts, setPosts] = useState<SocialPostSummary[]>([]);
   const [groups, setGroups] = useState<SocialGroupSummary[]>([]);
   const [conversations, setConversations] = useState<ChatConversationSummary[]>([]);
+  const [contacts, setContacts] = useState<ChatContactSummary[]>([]);
+  const [showContacts, setShowContacts] = useState(false);
   const [selectedConvId, setSelectedConvId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessageSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,8 +41,12 @@ export default function ResidentSocialPage() {
       } else if (tab === 'groups') {
         setGroups(await hubApi.getSocialGroups());
       } else {
-        const list = await hubApi.getConversations();
+        const [list, contactRows] = await Promise.all([
+          hubApi.getConversations(),
+          hubApi.getChatContacts().catch(() => [] as ChatContactSummary[]),
+        ]);
         setConversations(list);
+        setContacts(contactRows);
         if (list.length > 0 && selectedConvId === null) {
           setSelectedConvId(list[0].id);
         }
@@ -55,7 +63,11 @@ export default function ResidentSocialPage() {
   useEffect(() => {
     if (tab !== 'chat' || selectedConvId === null) return;
     hubApi.getConversationMessages(selectedConvId)
-      .then(setMessages)
+      .then((rows) => {
+        setMessages(rows);
+        void hubApi.markChatRead(selectedConvId).catch(() => {});
+        setConversations((prev) => prev.map((c) => (c.id === selectedConvId ? { ...c, unreadCount: 0 } : c)));
+      })
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Could not load messages.'));
   }, [tab, selectedConvId]);
 
@@ -221,41 +233,98 @@ export default function ResidentSocialPage() {
       ) : null}
 
       {tab === 'chat' ? (
-        loading ? <div className="grid min-h-36 place-items-center"><Spinner label="Loading conversations" /></div> : conversations.length === 0 ? (
-          <EmptyState title="No conversations" description="Start a conversation from the community directory or mobile app." />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardContent className="divide-y p-3">
-                {conversations.map((conv) => (
-                  <button
-                    key={conv.id}
-                    type="button"
-                    onClick={() => setSelectedConvId(conv.id)}
-                    className={`w-full px-3 py-2.5 text-left text-sm ${selectedConvId === conv.id ? 'bg-emerald-50 font-semibold text-emerald-900' : 'hover:bg-slate-50'}`}
-                  >
-                    <div>{conv.title || `Conversation #${conv.id}`}</div>
-                    {conv.lastMessage ? <div className="truncate text-xs text-slate-500">{conv.lastMessage}</div> : null}
-                  </button>
-                ))}
-              </CardContent>
-            </Card>
-            <Card className="md:col-span-2">
-              <CardContent className="space-y-3 p-4">
-                <div className="max-h-72 space-y-2 overflow-y-auto">
-                  {messages.length === 0 ? <p className="text-sm text-slate-500">No messages in this thread yet.</p> : messages.map((msg) => (
-                    <div key={msg.id} className="rounded-lg bg-slate-50 p-2.5 text-sm">
-                      <span className="font-medium text-slate-800">{msg.senderName || 'Member'}: </span>
-                      <span className="text-slate-700">{msg.content}</span>
+        loading ? <div className="grid min-h-36 place-items-center"><Spinner label="Loading conversations" /></div> : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => setShowContacts((v) => !v)}>
+                  {showContacts ? 'Hide contacts' : 'New chat'}
+                </Button>
+                <Button size="sm" onClick={() => navigate('/chat')}>
+                  Open Full Chat Workspace (/chat)
+                </Button>
+              </div>
+            </div>
+
+            {showContacts ? (
+              <Card>
+                <CardContent className="space-y-2 p-4">
+                  <h3 className="text-sm font-semibold">Start a direct chat</h3>
+                  {contacts.length === 0 ? (
+                    <p className="text-xs text-slate-500">No contacts available.</p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {contacts.map((c) => (
+                        <Button
+                          key={c.id}
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() =>
+                            void (async () => {
+                              setBusy(true);
+                              try {
+                                const conv = await hubApi.startDirectChat(c.id);
+                                setConversations((prev) => (prev.some((x) => x.id === conv.id) ? prev : [conv, ...prev]));
+                                setSelectedConvId(conv.id);
+                                setShowContacts(false);
+                              } catch (cause) {
+                                setError(cause instanceof Error ? cause.message : 'Could not start chat.');
+                              } finally {
+                                setBusy(false);
+                              }
+                            })()
+                          }
+                        >
+                          {c.name}{c.isOnline ? ' ●' : ''}
+                        </Button>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <form className="flex gap-2" onSubmit={sendChat}>
-                  <Input placeholder="Type a message..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
-                  <Button type="submit" size="sm" disabled={busy}>Send</Button>
-                </form>
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
+            ) : null}
+
+            {conversations.length === 0 ? (
+              <EmptyState title="No conversations" description="Click New chat above or open the full /chat workspace to message community members." />
+            ) : (
+              <div className="grid gap-4 md:grid-cols-3">
+                <Card>
+                  <CardContent className="divide-y p-3">
+                    {conversations.map((conv) => (
+                      <button
+                        key={conv.id}
+                        type="button"
+                        onClick={() => setSelectedConvId(conv.id)}
+                        className={`w-full px-3 py-2.5 text-left text-sm ${selectedConvId === conv.id ? 'bg-emerald-50 font-semibold text-emerald-900' : 'hover:bg-slate-50'}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span>{conv.title || conv.contact?.name || `Conversation #${conv.id}`}</span>
+                          {conv.unreadCount ? <Badge variant="info">{conv.unreadCount}</Badge> : null}
+                        </div>
+                        {conv.lastMessage ? <div className="truncate text-xs text-slate-500">{conv.lastMessage}</div> : null}
+                      </button>
+                    ))}
+                  </CardContent>
+                </Card>
+                <Card className="md:col-span-2">
+                  <CardContent className="space-y-3 p-4">
+                    <div className="max-h-72 space-y-2 overflow-y-auto">
+                      {messages.length === 0 ? <p className="text-sm text-slate-500">No messages in this thread yet.</p> : messages.map((msg) => (
+                        <div key={msg.id} className="rounded-lg bg-slate-50 p-2.5 text-sm">
+                          <span className="font-medium text-slate-800">{msg.senderName || 'Member'}: </span>
+                          <span className="text-slate-700">{msg.content}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <form className="flex gap-2" onSubmit={sendChat}>
+                      <Input placeholder="Type a message..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
+                      <Button type="submit" size="sm" disabled={busy}>Send</Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
           </div>
         )
       ) : null}

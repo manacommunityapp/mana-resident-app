@@ -3,7 +3,7 @@
     "type-check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/nod-modules.test.ts",
-    "test:routes": "node --experimental-strip-types --test tests/legacy-routes.test.ts tests/store-directory.test.ts tests/marketplace-search.test.ts tests/page-policy.test.ts tests/local-date.test.ts tests/maintenance-bills.test.ts tests/dues.test.ts",
+    "test:routes": "node --experimental-strip-types --test tests/legacy-routes.test.ts tests/store-directory.test.ts tests/marketplace-search.test.ts tests/page-policy.test.ts tests/local-date.test.ts tests/maintenance-bills.test.ts tests/dues.test.ts tests/chat-stomp.test.ts tests/calendar-utils.test.ts",
     "dev": "vite",
     "preview": "vite preview"
   },
