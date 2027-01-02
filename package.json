@@ -2,6 +2,7 @@
   "scripts": {
     "type-check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "test": "node --experimental-strip-types --test tests/nod-modules.test.ts",
     "test:routes": "node --experimental-strip-types --test tests/legacy-routes.test.ts tests/store-directory.test.ts tests/marketplace-search.test.ts tests/page-policy.test.ts tests/local-date.test.ts tests/maintenance-bills.test.ts tests/dues.test.ts",
     "dev": "vite",
     "preview": "vite preview"
@@ -22,10 +23,10 @@
   "dependencies": {
     "react-dom": "^19.2.5",
     "@manacommunityapp/types": "^0.1.8",
-    "@manacommunityapp/api-sdk": "^0.1.24",
+    "@manacommunityapp/api-sdk": "^0.1.25",
     "@manacommunityapp/config": "^0.1.2",
     "react": "^19.2.5",
-    "@manacommunityapp/ui-kit": "^0.1.21",
+    "@manacommunityapp/ui-kit": "^0.1.22",
     "@manacommunityapp/auth-sdk": "^0.1.7",
     "react-router": "^8.3.0"
   }

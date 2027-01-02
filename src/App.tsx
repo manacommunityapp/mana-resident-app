@@ -2,8 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { type AccessSubject, evaluatePortalAccess, hasAnyRole, RESIDENT_MARKETPLACE_ACCESS_RULE } from '@manacommunityapp/auth-sdk';
 import { PortalAccessProvider } from '@manacommunityapp/auth-sdk/react';
-import { createAuthApi, ManaApiError, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
-import { Badge, Button, Card, CardContent, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+import { createAuthApi, createNodApi, listPortalNodModules, ManaApiError, NOD_PORTAL_PROFILES, resolveNodModuleContext, type CommunityRoleContext, type StoredUser } from '@manacommunityapp/api-sdk';
+import { Badge, Button, Card, CardContent, NodModuleDrawerButton, PageHeader, Spinner } from '@manacommunityapp/ui-kit';
+
+const nodApi = createNodApi({ portal: 'resident' });
+const nodProfile = NOD_PORTAL_PROFILES.resident;
+const nodModules = [...listPortalNodModules('resident')];
 import { api, onUnauthorized } from './lib/api';
 import { CartProvider } from './features/marketplace/CartContext';
 import CartPage from './features/marketplace/CartPage';
@@ -327,7 +331,7 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
             name={user.fullName || user.email || String(user.userId)}
             email={user.email}
             roleLabel={user.role || 'Resident'}
-            contextLabel={unitLabel ? `${communityLabel} · ${unitLabel}` : communityLabel}
+            contextLabel={unitLabel ? `${communityLabel} Â· ${unitLabel}` : communityLabel}
             onNavigate={(href) => navigate(href)}
             onLogout={onLogout}
             busy={busy}
@@ -467,6 +471,17 @@ function ResidentWorkspace({ user, onLogout, busy }: { user: StoredUser; onLogou
       </Routes>
       </ResidentShell>
       <MobileBottomNav activeGroup={resolveMobileBottomGroup(location.pathname)} onNavigate={(href) => navigate(href)} />
+      <NodModuleDrawerButton
+        variant="floating"
+        client={nodApi}
+        appId={nodProfile.id}
+        portalName={nodProfile.name}
+        skillName={nodProfile.skill}
+        activeModule={resolveNodModuleContext('resident', location.pathname)}
+        modules={nodModules}
+        reviewerName={user.fullName || user.email}
+        guardrails={nodProfile.guardrails}
+      />
     </>
   );
 }
@@ -582,7 +597,7 @@ export default function App() {
           </select>
         </label>
         {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-        <Button type="submit" disabled={busy}>{busy ? 'Opening…' : 'Open community'}</Button>
+        <Button type="submit" disabled={busy}>{busy ? 'Openingâ€¦' : 'Open community'}</Button>
       </form>
     </CardContent></Card></main>;
   }
